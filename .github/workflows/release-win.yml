@@ -1,0 +1,136 @@
+name: Release Windows (Fork)
+
+# Builds a Windows x64 NSIS installer (setup.exe), signs latest.yml with UPDATE_SIGNING_KEY,
+# and publishes to this repository's GitHub Releases so installed local builds auto-update from it.
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without leading v (e.g. 0.1.99)
+        required: true
+        type: string
+      notes:
+        description: Optional release notes shown in GitHub Releases and in-app updater
+        required: false
+        default: ''
+        type: string
+      prerelease:
+        description: Publish as a prerelease (beta)
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-win-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-win:
+    name: Build & Publish Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve release version
+        id: meta
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            ver="${REF_NAME#v}"
+          else
+            ver="${INPUT_VERSION#v}"
+          fi
+          if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version '$ver' must be X.Y.Z (e.g. 0.1.99)" >&2
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set package version
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: npm pkg set "version=$VERSION"
+
+      - name: Fetch Windows runtime helpers
+        shell: bash
+        run: |
+          node tools/install/cua-driver.mjs
+          node tools/install/remote-desktop.mjs
+          node tools/install/device-helpers.mjs || echo "::warning::Optional device helpers skipped"
+
+      - name: Build application
+        run: pnpm build
+        env:
+          MAIN_VITE_UPDATE_MODE: install
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Package Windows x64 installer
+        run: pnpm exec electron-builder --win --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Embed release notes and sign latest.yml
+        shell: bash
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if [ -n "$NOTES" ]; then
+            node -e '
+              const fs = require("node:fs");
+              const yaml = require("yaml");
+              const doc = yaml.parse(fs.readFileSync("dist/latest.yml", "utf8"));
+              doc.releaseNotes = process.env.NOTES;
+              fs.writeFileSync("dist/latest.yml", yaml.stringify(doc));
+            '
+          fi
+          node tools/workflow/sign-update-files.mjs dist/latest.yml
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          NOTES: ${{ inputs.notes }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          shopt -s nullglob
+          assets=(dist/*-setup.exe dist/*-setup.exe.blockmap dist/latest.yml dist/latest.yml.sig)
+          echo "Uploading assets: ${assets[*]}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            flags=(--target "$GITHUB_SHA" --title "Kettu $VERSION")
+            if [ "$PRERELEASE" = "true" ]; then
+              flags+=(--prerelease)
+            fi
+            if [ -n "$NOTES" ]; then
+              flags+=(--notes "$NOTES")
+            else
+              flags+=(--generate-notes)
+            fi
+            gh release create "$TAG" "${assets[@]}" "${flags[@]}"
+          fi

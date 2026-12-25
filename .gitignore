@@ -15,3 +15,6 @@ resources/remote-desktop/
 
 # Screenshots and reports of local GUI smoke runs (tools/gui-smoke/run.mjs)
 gui-smoke-results/
+
+# Local fork release signing keys (never commit private keys)
+.secrets/

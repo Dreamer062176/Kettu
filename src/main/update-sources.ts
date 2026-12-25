@@ -55,7 +55,7 @@ export const GITHUB_SOURCE: UpdateSource = { id: 'github', url: RELEASES_URL }
 
 export const BUILT_IN_SOURCES: SourceList = {
   serial: 0,
-  sources: [{ id: 'kettu', url: DOWNLOADS_URL }, GITHUB_SOURCE],
+  sources: [GITHUB_SOURCE],
   connectTimeoutSeconds: 10,
   stallSeconds: 15,
 }

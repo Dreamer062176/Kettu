@@ -1443,7 +1443,7 @@ export const DEFAULT_SETTINGS: SettingsFile = {
   bots: { ...DEFAULT_BOT_GLOBAL_SETTINGS },
   updates: {
     automatic: 'download',
-    source: 'auto',
+    source: 'github',
     channel: 'stable',
     autoUpdateSafeExtensions: true,
     checkAgents: true,
