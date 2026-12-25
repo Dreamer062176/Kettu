@@ -67,6 +67,12 @@ const NOTICES = [
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const out = join(root, 'resources', 'cua-driver')
+// Windows' own bsdtar reads the zip and takes the drive letter; the GNU tar that Git Bash puts
+// first on PATH takes `C:\` for a remote host.
+const tar =
+  process.platform === 'win32'
+    ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+    : 'tar'
 
 /**
  * @param {string} command
@@ -111,8 +117,8 @@ if (
     await writeFile(archive, await download(`${RELEASE}/${program.asset}`, { sha256 }))
     const unpacked = join(work, 'unpacked')
     await mkdir(unpacked)
-    // bsdtar, which macOS and Windows ship as tar, reads the Windows zip too.
-    run('tar', ['-xf', archive, '-C', unpacked, name])
+    // bsdtar reads the Windows zip too; macOS and Windows ship it.
+    run(tar, ['-xf', archive, '-C', unpacked, name])
     const extracted = join(unpacked, name)
     if (!(await exists(extracted))) throw new Error(`${program.asset} holds no ${name}`)
     await rm(out, { recursive: true, force: true })
