@@ -242,7 +242,7 @@ export function readMermaidThemeVariables(darkOverride?: boolean): MermaidThemeV
       emSwimlaneBackgroundOdd: clusterBg,
       emSwimlaneBackgroundStroke: nodeBorder,
       fontFamily,
-      fontSize: '12px',
+      fontSize: '13px',
     }
   } finally {
     resolver.dispose()
@@ -526,6 +526,25 @@ export function buildMermaidConfig(variables: MermaidThemeVariables): MermaidCon
   const fontFamily =
     (typeof themeVariables.fontFamily === 'string' && themeVariables.fontFamily) ||
     DEFAULT_STANDALONE_MERMAID_FONT_FAMILY
+  const edgeLabelBg =
+    typeof themeVariables.edgeLabelBackground === 'string' ? themeVariables.edgeLabelBackground : ''
+  const edgeLabelBorder =
+    typeof themeVariables.secondaryBorderColor === 'string'
+      ? themeVariables.secondaryBorderColor
+      : ''
+  const lineColor = typeof themeVariables.lineColor === 'string' ? themeVariables.lineColor : ''
+  const themeCSS = [
+    '.node rect, .node polygon, .node path { rx: 2px; ry: 2px; stroke-width: 1px; }',
+    '.cluster rect { rx: 3px; ry: 3px; stroke-width: 1px; }',
+    '.cluster-label text, .cluster-label span { font-weight: 500; }',
+    '.flowchart-link, .edgePath .path { stroke-width: 1.2px; }',
+    ...(edgeLabelBg || edgeLabelBorder
+      ? [
+          `.edgeLabel rect, .labelBkg { rx: 3px; ry: 3px; ${edgeLabelBg ? `fill: ${edgeLabelBg}; opacity: 1;` : ''} ${edgeLabelBorder ? `stroke: ${edgeLabelBorder}; stroke-width: 1px;` : ''} }`,
+        ]
+      : []),
+    ...(lineColor ? [`.marker, .arrowheadPath { fill: ${lineColor}; stroke: ${lineColor}; }`] : []),
+  ].join(' ')
   return {
     startOnLoad: false,
     securityLevel: 'strict',
@@ -534,9 +553,14 @@ export function buildMermaidConfig(variables: MermaidThemeVariables): MermaidCon
     // and diagram renderers that read top-level `config.fontFamily` match `themeVariables`.
     fontFamily,
     themeVariables,
-    themeCSS:
-      '.node rect, .node polygon { rx: 8px; ry: 8px; } .cluster rect { rx: 10px; ry: 10px; stroke-dasharray: 4 3; }',
-    flowchart: { htmlLabels: false, padding: 14 },
+    themeCSS,
+    flowchart: {
+      htmlLabels: false,
+      padding: 16,
+      curve: 'step',
+      nodeSpacing: 44,
+      rankSpacing: 52,
+    },
   }
 }
 

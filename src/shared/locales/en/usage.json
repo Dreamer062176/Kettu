@@ -372,6 +372,12 @@
   },
   "activity": {
     "title": "Activity",
+    "dailyTitle": "Daily activity",
+    "yearSummary_one": "{{tokens}} tokens over the past year, {{count}} active day",
+    "yearSummary_other": "{{tokens}} tokens over the past year, {{count}} active days",
+    "yearSummaryEmpty": "No usage recorded over the past year",
+    "clickHint": "Click a day to view its breakdown",
+    "viewUsage": "Usage details",
     "less": "Less",
     "more": "More",
     "label": "Tokens per day over the last 53 weeks; use the arrow keys to move between days",

@@ -189,12 +189,12 @@ const ComposerMeters = memo(function ComposerMeters(foot: ComposerFootProps) {
   return (
     <span className="kettu-tray__group kettu-tray__group--end">
       <StatusSlot hostId={foot.hostId} sessionId={foot.sessionId} />
-      <SpeedButton {...speedOf(read)} />
       <CacheButton {...cacheOf(read, foot)} />
       <RanTag ran={foot.ran} />
       <AgentMarkHost.Provider value={foot.hostId}>
         <ContextButton {...contextOf(read, foot)} />
       </AgentMarkHost.Provider>
+      <SpeedButton {...speedOf(read)} />
     </span>
   )
 })

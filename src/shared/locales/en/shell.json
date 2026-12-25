@@ -243,6 +243,31 @@
     "closeOthers": "Close others",
     "closeRight": "Close to the right"
   },
+  "activityHud": {
+    "title": "Kettu Activity",
+    "liveLocal": "Live · Local",
+    "liveAll": "Live · All hosts",
+    "status": "Status",
+    "idle": "Idle",
+    "running": "Running",
+    "waiting": "Waiting",
+    "runningCount": "{{count}} running",
+    "usage7d": "7d usage",
+    "requests7d": "7d requests",
+    "tasksTitle": "Tasks & subagents",
+    "subagentsActive": "{{count}} subagent active",
+    "noTasks": "No active tasks or subagents right now",
+    "kind": {
+      "subagent": "Subagent",
+      "workflow": "Workflow",
+      "routine": "Routine"
+    },
+    "modelsTitle": "Model usage (7d)",
+    "modelStat": "{{tokens}} · {{requests}} req",
+    "noModels": "No model usage in the last 7 days",
+    "loading": "Loading…",
+    "openUsage": "Full usage details"
+  },
   "turnNotice": {
     "open": "Open",
     "dismissAll": "Dismiss all",

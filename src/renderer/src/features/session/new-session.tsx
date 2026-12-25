@@ -115,7 +115,6 @@ import { ComposerSlot } from '@renderer/features/slots/composer-slot'
 import { chosenProjectOwner } from '@renderer/features/split/new-session-project'
 import { usePane } from '@renderer/features/split/pane-context'
 import { useScrollbarGutter } from '@renderer/hooks/use-scrollbar-gutter'
-import { useCloudOff } from '@renderer/lib/cloud'
 import { basename, limitPhrase, longAgo, resetTime } from '@renderer/lib/format'
 import { errorMessage, host, hostAt } from '@renderer/lib/host'
 import { prepareWorkflowForHostSave } from '@renderer/lib/workflow-host-save'
@@ -124,10 +123,8 @@ import { isMod } from '@renderer/lib/platform'
 import { useClock, useNow } from '@renderer/lib/use-now'
 import { ThemeRegionBackground } from '@renderer/components/theme-region-background'
 import { useThemeComponent } from '@renderer/features/theme-components/hooks'
-import { Themed } from '@renderer/features/theme-components/themed'
 import { cn } from '@renderer/lib/utils'
 import { rowGlide } from '@renderer/lib/row-glide'
-import { useAccountStore } from '@renderer/stores/account'
 import { draftAttachments, selectDraft, useAttachmentsStore } from '@renderer/stores/attachments'
 import { useBotsStore } from '@renderer/stores/bots'
 import {
@@ -260,18 +257,10 @@ import {
   settleOptions,
   usePrepareFor,
 } from './new-session/prepared'
-import { useArchivedStatsStore } from '@renderer/stores/archived-sessions'
-import {
-  greetingMoment,
-  greetingPeriod,
-  lastStartedAt,
-  lineShown,
-  pickLine,
-  type GreetingMoment,
-  type GreetingPeriod,
-} from './new-session/greeting'
 import { pickupSessions, pickupState } from './new-session/picker'
 import { RecentArtifacts } from './new-session/recent-artifacts'
+import { StartActivityCard } from './new-session/activity-card'
+import { WelcomeHeading } from './new-session/welcome-heading'
 import { AgentGuide } from './new-session/agent-guide'
 import { FailedAgentsLine } from './new-session/failed-agents-line'
 import { useGuideStatuses } from './new-session/guide-statuses'
@@ -567,6 +556,7 @@ export function NewSessionView({
               <section className="ui-as-start kettu-start" data-phase="start">
                 <StartStyles />
                 <WelcomeHeading />
+                {!parent && !inWorkflowMode && <StartActivityCard />}
                 <DraftComposer
                   key={parent?.id ?? 'root'}
                   draftKey={draftKey}
@@ -594,56 +584,6 @@ export function NewSessionView({
         </div>
       </FloatingBoardStage>
     </div>
-  )
-}
-
-function WelcomeHeading() {
-  const { t } = useTranslation('session')
-  const themed = useThemeComponent('thread.empty')
-  const cloudOff = useCloudOff()
-  const account = useAccountStore((s) =>
-    s.status?.state === 'signed-in' ? s.status.account.name?.trim() || null : null,
-  )
-  // Self-hosted, there is no account to name.
-  const name = cloudOff ? null : account
-  // Compute lastStartedAt once sessions load (including archived host stats) without scanning on every tick.
-  const loaded = useSessionsStore((s) => s.loaded)
-  const archivedStatsByHost = useArchivedStatsStore((s) => s.byHost)
-  const lastStarted = useMemo(
-    () =>
-      loaded ? lastStartedAt(useSessionsStore.getState().byId, archivedStatsByHost) : undefined,
-    [loaded, archivedStatsByHost],
-  )
-  // A primitive, so the heading re-renders only when the period or the moment changes.
-  const key = useClock(
-    (now) => `${greetingPeriod(new Date(now))}:${greetingMoment(now, lastStarted)}`,
-  )
-  const [period, moment] = key.split(':') as [GreetingPeriod, GreetingMoment]
-  const hello = t(`newSession.greeting.hello.${moment === 'back' ? 'back' : period}`)
-  const greeting = name ? t('newSession.greeting.named', { hello, name }) : hello
-  const own = moment === 'first' || moment === 'back' ? null : moment
-  const shortLines = own
-    ? (t(`newSession.greeting.lines.${own}`, { returnObjects: true }) as readonly string[])
-    : []
-  // A period offers its greeting beside its own lines; the other moments replace both.
-  const lines =
-    moment === 'first'
-      ? [t('newSession.greeting.first')]
-      : moment === period || moment === 'back'
-        ? [greeting, ...shortLines]
-        : shortLines
-  const index = useMemo(() => pickLine(key, lines.length), [key, lines.length])
-  useEffect(() => lineShown(key, index), [key, index])
-  const line = lines[index] ?? greeting
-  const drawn = <h1 className="ui-as-start__title">{lines[index]}</h1>
-  if (!themed) return drawn
-  return (
-    <Themed
-      of={themed}
-      data={{ line, period, moment, ...(name ? { name } : {}) }}
-      root={{ render: <h1 /> }}
-      fallback={drawn}
-    />
   )
 }
 

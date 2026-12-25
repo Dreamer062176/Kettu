@@ -238,6 +238,31 @@
     "closeOthers": "关闭其他",
     "closeRight": "关闭右边的"
   },
+  "activityHud": {
+    "title": "Kettu 活动",
+    "liveLocal": "实时 · 本地",
+    "liveAll": "实时 · 全部",
+    "status": "状态",
+    "idle": "空闲",
+    "running": "运行中",
+    "waiting": "待审批",
+    "runningCount": "{{count}} 个运行中",
+    "usage7d": "7 天用量",
+    "requests7d": "7 天请求",
+    "tasksTitle": "任务与子代理",
+    "subagentsActive": "{{count}} 个子任务运行中",
+    "noTasks": "当前没有运行中的任务或子代理",
+    "kind": {
+      "subagent": "子任务",
+      "workflow": "工作流",
+      "routine": "定时"
+    },
+    "modelsTitle": "模型消耗（7 天）",
+    "modelStat": "{{tokens}} · {{requests}} 次",
+    "noModels": "近 7 天暂无模型用量记录",
+    "loading": "加载中…",
+    "openUsage": "完整用量详情"
+  },
   "turnNotice": {
     "open": "打开",
     "dismissAll": "全部关闭",

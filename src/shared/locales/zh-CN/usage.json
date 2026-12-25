@@ -347,6 +347,11 @@
   },
   "activity": {
     "title": "活动",
+    "dailyTitle": "每日活跃",
+    "yearSummary": "过去一年共 {{tokens}} token，活跃 {{count}} 天",
+    "yearSummaryEmpty": "过去一年暂无用量记录",
+    "clickHint": "点击某一天查看当天明细",
+    "viewUsage": "用量详情",
     "less": "少",
     "more": "多",
     "label": "近 53 周每天的 token 用量；用方向键在日子之间移动",

@@ -271,13 +271,13 @@
   --svg-paper-hover: var(--bg-hover);
   /* Diagram semantic palette for Mermaid flowcharts: soft blue primary nodes on clean surfaces. */
   --diagram-node-bg: #ffffff;
-  --diagram-node-border: #d5dae3;
-  --diagram-primary-bg: #eef4fe;
-  --diagram-primary-border: #adc9f7;
-  --diagram-primary-ink: #164999;
-  --diagram-cluster-bg: #f7f8fa;
-  --diagram-edge: #9ca5b4;
-  --diagram-label-bg: #ffffff;
+  --diagram-node-border: #d4d8e0;
+  --diagram-primary-bg: #ffffff;
+  --diagram-primary-border: #d0d5dd;
+  --diagram-primary-ink: #18181b;
+  --diagram-cluster-bg: #f6f7f9;
+  --diagram-edge: #868e9c;
+  --diagram-label-bg: #f8f9fb;
   /* A search match marked in its text. */
   --mark: oklch(0.88 0.14 92 / 55%);
   /* The squares behind a transparent picture, so a dark or light one shows on either theme. */
@@ -1331,14 +1331,14 @@
     --svg-paper-ink: color-mix(in srgb, var(--canvas-ink) 88.6%, var(--canvas));
     --svg-paper-muted: color-mix(in srgb, var(--canvas-ink) 64%, var(--canvas));
     --svg-paper-hover: rgb(from var(--canvas-ink) r g b / 7%);
-    --diagram-node-bg: #202026;
-    --diagram-node-border: #34363f;
-    --diagram-primary-bg: #1b2538;
-    --diagram-primary-border: #324d78;
-    --diagram-primary-ink: #9bc0fb;
-    --diagram-cluster-bg: #1a1b20;
-    --diagram-edge: #626977;
-    --diagram-label-bg: #141416;
+    --diagram-node-bg: #232428;
+    --diagram-node-border: #3a3c42;
+    --diagram-primary-bg: #232428;
+    --diagram-primary-border: #3e4047;
+    --diagram-primary-ink: #ececef;
+    --diagram-cluster-bg: #18191d;
+    --diagram-edge: #737680;
+    --diagram-label-bg: #1e1f23;
     --mark: oklch(0.8 0.13 88 / 32%);
     --checker: rgb(230 236 245 / 7%);
     --media-control: rgb(from var(--canvas) r g b / 92%);
@@ -2082,14 +2082,14 @@
   --svg-paper-ink: color-mix(in srgb, var(--canvas-ink) 88.6%, var(--canvas));
   --svg-paper-muted: color-mix(in srgb, var(--canvas-ink) 64%, var(--canvas));
   --svg-paper-hover: rgb(from var(--canvas-ink) r g b / 7%);
-  --diagram-node-bg: #202026;
-  --diagram-node-border: #34363f;
-  --diagram-primary-bg: #1b2538;
-  --diagram-primary-border: #324d78;
-  --diagram-primary-ink: #9bc0fb;
-  --diagram-cluster-bg: #1a1b20;
-  --diagram-edge: #626977;
-  --diagram-label-bg: #141416;
+  --diagram-node-bg: #232428;
+  --diagram-node-border: #3a3c42;
+  --diagram-primary-bg: #232428;
+  --diagram-primary-border: #3e4047;
+  --diagram-primary-ink: #ececef;
+  --diagram-cluster-bg: #18191d;
+  --diagram-edge: #737680;
+  --diagram-label-bg: #1e1f23;
   --mark: oklch(0.8 0.13 88 / 32%);
   --checker: rgb(230 236 245 / 7%);
   --media-control: rgb(from var(--canvas) r g b / 92%);
