@@ -2,15 +2,27 @@ name: Release Windows (Fork)
 
 # Builds a Windows x64 NSIS installer (setup.exe), signs latest.yml with UPDATE_SIGNING_KEY,
 # and publishes to this repository's GitHub Releases so installed local builds auto-update from it.
+# Triggers automatically on pushes to main (auto-incrementing the patch version from the latest
+# release, starting at 0.1.0), or manually via workflow_dispatch with an optional custom version.
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'README.*.md'
+      - 'ROADMAP.md'
+      - 'ROADMAP.*.md'
+      - 'CONTRIBUTING.md'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'docs/**'
   workflow_dispatch:
     inputs:
       version:
-        description: Release version without leading v (e.g. 0.1.99)
-        required: true
+        description: Release version without leading v (leave blank to auto-bump patch, e.g. 0.1.0 -> 0.1.1)
+        required: false
+        default: ''
         type: string
       notes:
         description: Optional release notes shown in GitHub Releases and in-app updater
@@ -27,7 +39,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-win-${{ github.ref }}
+  group: release-win
   cancel-in-progress: false
 
 jobs:
@@ -41,19 +53,47 @@ jobs:
         id: meta
         shell: bash
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           INPUT_VERSION: ${{ inputs.version }}
-          REF_NAME: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
         run: |
-          if [ "$REF_TYPE" = "tag" ]; then
-            ver="${REF_NAME#v}"
-          else
+          if [ -n "$INPUT_VERSION" ]; then
             ver="${INPUT_VERSION#v}"
+          else
+            rels=$(gh release list --repo "$GH_REPO" --limit 100 --json tagName 2>/dev/null || echo '[]')
+            tags=$(git ls-remote --tags origin 2>/dev/null || true)
+            ver=$(RELS="$rels" TAGS="$tags" node -e '
+              const names = [];
+              try {
+                for (const r of JSON.parse(process.env.RELS || "[]")) {
+                  if (r && typeof r.tagName === "string") names.push(r.tagName);
+                }
+              } catch {}
+              for (const line of (process.env.TAGS || "").split(/\r?\n/)) {
+                const m = line.match(/refs\/tags\/(v?\d+\.\d+\.\d+)$/);
+                if (m) names.push(m[1]);
+              }
+              let best = null;
+              for (const raw of names) {
+                const m = raw.match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+                if (!m) continue;
+                const v = [Number(m[1]), Number(m[2]), Number(m[3])];
+                if (
+                  !best ||
+                  v[0] > best[0] ||
+                  (v[0] === best[0] && (v[1] > best[1] || (v[1] === best[1] && v[2] > best[2])))
+                ) {
+                  best = v;
+                }
+              }
+              console.log(best ? `${best[0]}.${best[1]}.${best[2] + 1}` : "0.1.0");
+            ')
           fi
           if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Version '$ver' must be X.Y.Z (e.g. 0.1.99)" >&2
             exit 1
           fi
+          echo "Resolved release version: $ver (tag v$ver)"
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           echo "tag=v$ver" >> "$GITHUB_OUTPUT"
 
