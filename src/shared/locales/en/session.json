@@ -1418,6 +1418,7 @@
       },
       "named": "{{hello}}, {{name}}",
       "first": "Hi, I’m Kettu",
+      "firstSubtitle": "What shall we build today? Say the word and I’ll get started.",
       "lines": {
         "morning": ["Where shall we start?", "What’s first?"],
         "afternoon": ["What’s next?", "Time for the hard part"],

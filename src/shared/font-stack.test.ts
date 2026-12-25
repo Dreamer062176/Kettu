@@ -34,6 +34,15 @@ describe('userFontStack', () => {
     expect(userFontStack('prose', { prose: 'Inter' })).toBe(
       '"Inter", "Inter Variable", var(--user-prose-fallback)',
     )
+    expect(userFontStack('ui', { ui: 'Google Sans' })).toBe(
+      '"Google Sans", "Google Sans Variable", var(--user-ui-fallback)',
+    )
+    expect(userFontStack('ui', { ui: 'Google Sans Flex' })).toBe(
+      '"Google Sans Flex", "Google Sans Flex Variable", var(--user-ui-fallback)',
+    )
+    expect(userFontStack('code', { code: 'Google Sans Code' })).toBe(
+      '"Google Sans Code", "Google Sans Code Variable", var(--user-code-fallback)',
+    )
     expect(userFontStack('code', { code: 'Fira Code' })).toBe(
       '"Fira Code", var(--user-code-fallback)',
     )

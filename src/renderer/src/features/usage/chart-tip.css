@@ -8,6 +8,12 @@
   align-items: stretch;
   gap: calc(3px * var(--spacing-scale));
   min-width: calc(120px * var(--ui-scale));
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--tooltip-bg) 76%, transparent);
+  border-color: color-mix(in srgb, var(--tooltip-border) 90%, transparent);
+  backdrop-filter: blur(var(--blur-medium)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-medium)) saturate(160%);
+  box-shadow: var(--shadow-md);
   pointer-events: none;
 }
 .k-u-tip__title {
@@ -22,7 +28,7 @@
 }
 .k-u-tip__row > span {
   flex: 1;
-  opacity: 0.72;
+  opacity: 0.82;
 }
 .k-u-tip__row[data-strong] > span {
   opacity: 1;

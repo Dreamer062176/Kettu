@@ -59,6 +59,7 @@ import {
   type SidePane,
 } from '@renderer/stores/view'
 import { usePhoneWindow } from './narrow'
+import { ActivityHudButton } from './activity-hud'
 import { reopenSidePanel } from './open-surfaces'
 import { requestSurfaceListFocus, SURFACE_ICON } from './surface-rows'
 import { PaneIcon } from './panel-button'
@@ -125,7 +126,7 @@ export function HeaderTools({
     return origin !== undefined && origin !== 'subagent'
   })
   const ref = useRef<HTMLDivElement>(null)
-  const fixedSlots = (pane?.split ? 1 : 0) + (panelOpen ? 0 : 1)
+  const fixedSlots = 1 + (pane?.split ? 1 : 0) + (panelOpen ? 0 : 1)
   const slots = useToolSlots(ref, fixedSlots)
   const tools = useBarTools({
     panel,
@@ -162,6 +163,7 @@ export function HeaderTools({
           {tool.dot && <span aria-hidden className={dotClass(tool.dot)} />}
         </BarButton>
       ))}
+      <ActivityHudButton />
       <ClosePaneButton />
       <SidePanelButton panel={panel} projectPath={projectPath} hiddenTools={hidden} />
     </BarGroup>

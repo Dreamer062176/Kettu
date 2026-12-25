@@ -204,18 +204,42 @@
 .ui-as-tray-link.kettu-tray-link--meter {
   display: inline-flex;
   align-items: center;
-  gap: calc(6px * var(--spacing-scale));
+  gap: calc(5px * var(--spacing-scale));
   flex-shrink: 0;
-  padding-inline: 6px;
+  height: calc(24px * var(--ui-scale));
+  padding-inline: 8px;
+  border-radius: 999px;
   white-space: nowrap;
+}
+.ui-as-tray-link.kettu-tray-link--speed {
+  gap: calc(5px * var(--spacing-scale));
+  padding-inline: 9px;
+  background: color-mix(in srgb, var(--success-tint) 82%, var(--bg-subtle));
+  box-shadow: inset 0 0 0 var(--hairline) color-mix(in srgb, var(--success) 24%, transparent);
+  color: var(--success);
+  font-weight: var(--weight-medium);
+  transition:
+    background-color var(--duration-xs) ease,
+    box-shadow var(--duration-xs) ease;
+}
+.ui-as-tray-link.kettu-tray-link--speed:is(:hover, [data-popup-open], [aria-expanded='true']) {
+  background: color-mix(in srgb, var(--success-tint) 95%, var(--success) 8%);
+  box-shadow: inset 0 0 0 var(--hairline) color-mix(in srgb, var(--success) 42%, transparent);
+  color: var(--success);
+}
+.kettu-tray-speed__icon {
+  flex: none;
+  color: var(--success);
 }
 .kettu-tray-speed__value {
   display: inline-flex;
   align-items: baseline;
+  color: inherit;
 }
 .kettu-tray-speed__unit {
   margin-left: 3px;
-  color: var(--faint);
+  color: color-mix(in srgb, var(--success) 82%, transparent);
+  font-weight: var(--weight-normal);
 }
 .kettu-tray-cache__ttl {
   display: inline-flex;
@@ -384,7 +408,10 @@
 .kettu-tray-context {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: calc(5px * var(--spacing-scale));
+}
+.kettu-tray-meter__percent {
+  font-weight: var(--weight-medium);
 }
 .kettu-tray-context__used {
   margin-left: 2px;

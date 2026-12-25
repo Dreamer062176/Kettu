@@ -8,14 +8,31 @@ export function quoteFontFamily(family: string): string {
   return `"${family.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 }
 
-/** The name Settings offers for the Inter that Kettu ships, and the family its files load under. */
+/** The names Settings offers for the fonts Kettu ships, and the families their files load under. */
 export const BUNDLED_INTER = 'Inter'
-const BUNDLED_INTER_FAMILY = 'Inter Variable'
+export const BUNDLED_GOOGLE_SANS = 'Google Sans'
+export const BUNDLED_GOOGLE_SANS_FLEX = 'Google Sans Flex'
+export const BUNDLED_GOOGLE_SANS_CODE = 'Google Sans Code'
 
-/** The chosen face in quotes; Inter falls back to Kettu's own copy where it is not installed. */
+export const BUNDLED_UI_FONTS = [
+  BUNDLED_INTER,
+  BUNDLED_GOOGLE_SANS,
+  BUNDLED_GOOGLE_SANS_FLEX,
+] as const
+export const BUNDLED_CODE_FONTS = [BUNDLED_GOOGLE_SANS_CODE] as const
+
+const BUNDLED_FONT_FAMILIES: Readonly<Record<string, string>> = {
+  [BUNDLED_INTER]: 'Inter Variable',
+  [BUNDLED_GOOGLE_SANS]: 'Google Sans Variable',
+  [BUNDLED_GOOGLE_SANS_FLEX]: 'Google Sans Flex Variable',
+  [BUNDLED_GOOGLE_SANS_CODE]: 'Google Sans Code Variable',
+}
+
+/** The chosen face in quotes; bundled faces fall back to Kettu's own copy where not installed. */
 function chosenFace(family: string): string {
   const quoted = quoteFontFamily(family)
-  return family === BUNDLED_INTER ? `${quoted}, ${quoteFontFamily(BUNDLED_INTER_FAMILY)}` : quoted
+  const bundled = BUNDLED_FONT_FAMILIES[family]
+  return bundled ? `${quoted}, ${quoteFontFamily(bundled)}` : quoted
 }
 
 /** Places a single user-chosen face ahead of a fallback stack, or returns the fallback as-is. */

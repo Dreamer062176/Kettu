@@ -1354,6 +1354,7 @@
       },
       "named": "{{hello}}，{{name}}",
       "first": "你好，我是 Kettu",
+      "firstSubtitle": "今天做点什么？说一声，我这就开工。",
       "lines": {
         "morning": ["今天从哪儿开始？", "先做哪件事？"],
         "afternoon": ["接着做点什么？", "适合啃块硬骨头"],

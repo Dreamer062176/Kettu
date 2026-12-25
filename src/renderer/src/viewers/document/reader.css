@@ -19,9 +19,9 @@
   max-width: calc(var(--col) + 2 * var(--doc-pad));
   margin: 0 auto;
   padding: 64px var(--doc-pad) 140px;
-  font-family: var(--reader-face);
+  font-family: var(--user-prose-face, var(--reader-face));
   font-feature-settings: var(--prose-features);
-  font-size: calc(16px * var(--doc-scale, 1));
+  font-size: calc(var(--thread-prose-size, var(--prose-size, 16px)) * var(--doc-scale, 1));
   line-height: 1.75;
   color: var(--text-primary);
   overflow-wrap: break-word;
@@ -31,7 +31,7 @@
   --mark-x: -14px;
   --mark-room: 16px;
   padding: 56px var(--doc-pad) 120px;
-  font-size: calc(15px * var(--doc-scale, 1));
+  font-size: calc(var(--thread-prose-size, var(--prose-size, 15px)) * var(--doc-scale, 1));
   line-height: 1.72;
 }
 
@@ -80,7 +80,7 @@
 /* The title, sections and subsections. */
 .kd-prose h1,
 .kd-prose h2 {
-  font-family: var(--face-manrope);
+  font-family: var(--user-prose-face, var(--face-manrope));
   font-weight: 700;
   color: var(--text-primary);
 }

@@ -1,0 +1,285 @@
+/* Top-right live Activity & Subagent HUD popover: frosted glass panel using global theme tokens. */
+
+.k-hud__trigger-dot {
+  background: var(--success);
+}
+
+.k-hud-pop {
+  width: min(368px, calc(100vw - 24px));
+  padding: 14px 15px 11px;
+  border-radius: calc(var(--radius) * 7 / 3);
+  background: color-mix(in srgb, var(--popover) 82%, transparent);
+  backdrop-filter: blur(var(--blur-strong)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-strong)) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--text-primary) 8%, transparent),
+    inset 0 0 0 1px var(--border-default),
+    var(--shadow-md);
+}
+
+.k-hud {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12px * var(--spacing-scale));
+}
+
+.k-hud__num {
+  font-variant-numeric: tabular-nums;
+}
+
+.k-hud__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.k-hud__title {
+  font-size: calc(14px * var(--ui-scale));
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.k-hud__meta {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.k-hud__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--spacing-scale));
+}
+
+.k-hud__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--spacing-scale));
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.k-hud__pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-hud__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--switch-on);
+}
+.k-hud__dot[data-tone='violet'] {
+  background: var(--tile-violet);
+}
+.k-hud__dot[data-tone='green'] {
+  background: var(--success);
+}
+.k-hud__dot[data-tone='amber'] {
+  background: var(--warning);
+}
+
+.k-hud__metrics {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  padding: 10px 12px;
+  border-radius: calc(var(--radius) * 5 / 3);
+  background: color-mix(in srgb, var(--bg-subtle) 84%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.k-hud__metric {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--spacing-scale));
+  min-width: 0;
+  padding-inline: 10px;
+  border-left: var(--border-width) solid var(--border-subtle);
+}
+.k-hud__metric:first-child {
+  padding-left: 2px;
+  border-left: 0;
+}
+.k-hud__metric:last-child {
+  padding-right: 2px;
+  text-align: right;
+  align-items: flex-end;
+}
+
+.k-hud__metric-label {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.k-hud__metric-value {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--spacing-scale));
+  font-size: calc(14px * var(--ui-scale));
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.k-hud__metric-value[data-state='running'] {
+  color: var(--success);
+}
+.k-hud__metric-value[data-state='waiting'] {
+  color: var(--warning);
+}
+.k-hud__metric-value[data-state='idle'] {
+  color: var(--text-secondary);
+}
+
+.k-hud__live-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.k-hud__section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--spacing-scale));
+}
+
+.k-hud__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+
+.k-hud__section-meta {
+  color: var(--text-tertiary);
+  font-weight: var(--weight-normal);
+}
+
+.k-hud__empty {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--text-tertiary);
+}
+
+.k-hud__list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--spacing-scale));
+  max-height: 152px;
+  overflow-y: auto;
+}
+
+.k-hud__task {
+  display: flex;
+  align-items: center;
+  gap: calc(7px * var(--spacing-scale));
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: calc(var(--radius) * 1.25);
+  font-size: var(--text-small);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-xs) ease;
+}
+.k-hud__task:hover {
+  background: var(--bg-hover);
+}
+.k-hud__task:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.k-hud__task-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-hud__models {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5px * var(--spacing-scale));
+}
+
+.k-hud__model {
+  display: flex;
+  align-items: center;
+  gap: calc(7px * var(--spacing-scale));
+  min-width: 0;
+  font-size: var(--text-small);
+}
+
+.k-hud__model-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.k-hud__model-val {
+  flex: none;
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.k-hud__badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: calc(var(--radius) * 0.75);
+  background: var(--bg-subtle);
+  font-size: calc(10.5px * var(--type-scale-caption) * var(--ui-scale));
+  line-height: calc(15px * var(--ui-scale));
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.k-hud__badge[data-state='running'] {
+  background: var(--success-tint);
+  color: var(--success);
+}
+.k-hud__badge[data-state='waiting'] {
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+
+.k-hud__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+
+.k-hud__foot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--spacing-scale));
+  padding: 3px 6px;
+  border-radius: var(--radius);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    color var(--duration-xs) ease,
+    background-color var(--duration-xs) ease;
+}
+.k-hud__foot-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
