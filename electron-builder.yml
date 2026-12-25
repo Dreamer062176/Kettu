@@ -61,7 +61,7 @@ electronFuses:
   enableNodeCliInspectArguments: false
 publish:
   provider: github
-  owner: KettuAI
+  owner: Dreamer062176
   repo: Kettu
   releaseType: draft
 
