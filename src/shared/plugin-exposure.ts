@@ -877,6 +877,7 @@ export const HOST_METHODS_CLOSED = {
     'ssh.revokeLease',
     'git.replyPullRequestDiscussion',
     'git.resolvePullRequestDiscussion',
+    'voice.transcribe',
   ],
   safety: [
     'plugins.inspect',

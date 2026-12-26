@@ -84,6 +84,17 @@
       "artifacts": "Latest artifacts",
       "off": "Nothing"
     },
+    "voiceProvider": {
+      "name": "Voice input provider",
+      "description": "Reuse a configured OpenAI-compatible model provider (/audio/transcriptions) to transcribe voice input.",
+      "keywords": "voice microphone speech stt whisper audio provider transcription",
+      "auto": "Auto (first available provider)"
+    },
+    "voiceModel": {
+      "name": "Voice transcription model",
+      "description": "Model name sent to the Whisper-compatible endpoint (default whisper-1).",
+      "keywords": "voice model whisper sensevoice stt transcription"
+    },
     "sendKey": {
       "name": "Send with",
       "description": "Press Shift+Enter for a new line when sending with Enter, or Enter otherwise.",
@@ -6793,6 +6804,10 @@
       "focusComposer": {
         "name": "Focus the composer",
         "description": "Move keyboard focus back to the message input."
+      },
+      "voiceInput": {
+        "name": "Voice input",
+        "description": "Start or stop microphone recording and insert the transcribed text into the composer."
       },
       "sideChat": {
         "name": "Toggle side chat",

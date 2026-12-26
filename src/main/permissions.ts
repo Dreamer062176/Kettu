@@ -24,12 +24,14 @@ export interface PermissionContext {
 }
 
 /**
- * Whether a web permission is granted: only the clipboard ones and the installed fonts, and only
- * to the app's own page, in its main frame. Everything else, such as notifications, media and
- * geolocation, is denied. While an agent uses the computer (`capturing`), that page may also
- * capture what is on screen, never a camera or a microphone, for the pane that shows the agent's
- * window; which window it gets is the display media handler's choice. The page of a window that
- * shows another computer's screen (`isScreenUrl`) may only fill the display and take its keys.
+ * Whether a web permission is granted: only the clipboard ones, installed fonts, fullscreen,
+ * keyboardLock, and microphone-only (`media` with `mediaTypes: ['audio']`) for user-triggered
+ * voice input, and only to the app's own page in its main frame. Cameras (`video`) and everything
+ * else, such as notifications and geolocation, are denied. While an agent uses the computer
+ * (`capturing`), that page may also capture what is on screen (`mediaTypes: []`) for the pane that
+ * shows the agent's window; which window it gets is the display media handler's choice. The page
+ * of a window that shows another computer's screen (`isScreenUrl`) may only fill the display and
+ * take its keys.
  */
 export function isPermissionAllowed(
   permission: string,
@@ -43,7 +45,11 @@ export function isPermissionAllowed(
   if (!isOwnUrl(context.url)) return false
   if (ALLOWED_PERMISSIONS.has(permission)) return true
   if (permission === 'display-capture') return capturing
-  return permission === 'media' && capturing && context.mediaTypes?.length === 0
+  if (permission === 'media') {
+    if (capturing && context.mediaTypes?.length === 0) return true
+    return context.mediaTypes?.length === 1 && context.mediaTypes[0] === 'audio'
+  }
+  return false
 }
 
 /**

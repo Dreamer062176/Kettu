@@ -147,11 +147,39 @@ describe('isPermissionAllowed', () => {
     expect(isPermissionAllowed('media', capture, isOwnUrl, false)).toBe(false)
   })
 
-  it('never grants a camera or a microphone, even while an agent uses the computer', () => {
-    for (const mediaTypes of [['video'], ['audio'], ['audio', 'video']]) {
+  it('grants audio-only microphone to the app main frame for voice input, never a camera or other pages', () => {
+    expect(isPermissionAllowed('media', { ...own, mediaTypes: ['audio'] }, isOwnUrl, false)).toBe(
+      true,
+    )
+    for (const mediaTypes of [['video'], ['audio', 'video']]) {
       expect(isPermissionAllowed('media', { ...own, mediaTypes }, isOwnUrl, true)).toBe(false)
     }
     expect(isPermissionAllowed('media', own, isOwnUrl, true)).toBe(false)
+    expect(
+      isPermissionAllowed(
+        'media',
+        { url: APP_URL, isMainFrame: false, mediaTypes: ['audio'] },
+        isOwnUrl,
+      ),
+    ).toBe(false)
+    expect(
+      isPermissionAllowed(
+        'media',
+        {
+          url: 'kettu-artifact://0123456789abcdef0123456789/',
+          isMainFrame: true,
+          mediaTypes: ['audio'],
+        },
+        isOwnUrl,
+      ),
+    ).toBe(false)
+    expect(
+      isPermissionAllowed(
+        'media',
+        { url: 'https://example.com/', isMainFrame: true, mediaTypes: ['audio'] },
+        isOwnUrl,
+      ),
+    ).toBe(false)
   })
 
   it('denies a capture to any other page and to a frame inside the app', () => {

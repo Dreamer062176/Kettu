@@ -971,6 +971,14 @@ const SECTION_FIELDS = {
     runningSend: oneOf(...RUNNING_SENDS),
     restoreLastSession: isBoolean,
     newSessionList: oneOf(...NEW_SESSION_LISTS),
+    voiceProviderId: (v) =>
+      v === null || (typeof v === 'string' && v.trim().length > 0 && v.length <= 128)
+        ? null
+        : 'must be a provider id or null',
+    voiceModel: (v) =>
+      typeof v === 'string' && v.length <= 128
+        ? null
+        : 'must be a string of at most 128 characters',
     confirmQuitWhileRunning: isBoolean,
     openAtLogin: isBoolean,
     background: isBoolean,

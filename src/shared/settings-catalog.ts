@@ -44,8 +44,6 @@ import {
   CONVERSATION_WIDTHS,
   DEFAULT_TRAY_ICON_COLOR,
   EFFORT_STYLES,
-  START_FOX_EFFECTS,
-  START_FOX_STYLES,
   isFontFamilyName,
   isSessionTitleConstraints,
   isTrayIconColor,
@@ -433,7 +431,10 @@ function startedLimit(
   }
 }
 
+import { EXTRA_SETTINGS_CATALOG } from './settings-catalog-extra'
+
 const ENTRIES = {
+  ...EXTRA_SETTINGS_CATALOG,
   // ---- General
   'general.language': {
     section: 'general',
@@ -1479,38 +1480,6 @@ const ENTRIES = {
     part: 'desktop',
     access: 'change',
     ...flag('appearance', 'backgroundMotion', (file) => file.appearance.backgroundMotion),
-  },
-  'appearance.start-fox-style': {
-    section: 'appearance',
-    row: 'start-fox-style',
-    group: 'appearance.groups.motion',
-    name: 'appearance.startFoxStyle.name',
-    description: 'appearance.startFoxStyle.description',
-    keywords: 'appearance.startFoxStyle.keywords',
-    part: 'desktop',
-    access: 'change',
-    ...pick(
-      'appearance',
-      'startFoxStyle',
-      (file) => file.appearance.startFoxStyle,
-      choices(START_FOX_STYLES, (style) => `appearance.startFoxStyle.${style}`),
-    ),
-  },
-  'appearance.start-fox-effect': {
-    section: 'appearance',
-    row: 'start-fox-effect',
-    group: 'appearance.groups.motion',
-    name: 'appearance.startFoxEffect.name',
-    description: 'appearance.startFoxEffect.description',
-    keywords: 'appearance.startFoxEffect.keywords',
-    part: 'desktop',
-    access: 'change',
-    ...pick(
-      'appearance',
-      'startFoxEffect',
-      (file) => file.appearance.startFoxEffect,
-      choices(START_FOX_EFFECTS, (effect) => `appearance.startFoxEffect.${effect}`),
-    ),
   },
   'appearance.trust-in-kettu-look': {
     section: 'appearance',

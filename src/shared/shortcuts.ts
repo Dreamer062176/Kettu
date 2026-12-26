@@ -21,6 +21,7 @@ export const CUSTOMIZABLE_SHORTCUT_IDS = [
   'jumpToMessage',
   'toggleSwarm',
   'focusComposer',
+  'voiceInput',
   'sideChat',
   'toggleTerminal',
   'gitCommit',
@@ -73,6 +74,7 @@ export const CUSTOMIZABLE_SHORTCUTS: readonly CustomizableShortcutDef[] = [
   { id: 'jumpToMessage', group: 'sessions', defaultKeys: 'Mod+Shift+J' },
   { id: 'toggleSwarm', group: 'sessions', defaultKeys: 'Alt+S' },
   { id: 'focusComposer', group: 'composer', defaultKeys: 'Mod+L' },
+  { id: 'voiceInput', group: 'composer', defaultKeys: 'Alt+V' },
   { id: 'sideChat', group: 'composer', defaultKeys: 'Mod+J' },
   { id: 'toggleTerminal', group: 'terminal', defaultKeys: 'Ctrl+`' },
   { id: 'gitCommit', group: 'git', defaultKeys: 'Mod+Enter', focusScope: 'git-pane' },
@@ -1274,6 +1276,7 @@ export type ShortcutAction =
   | 'queue'
   | 'newLine'
   | 'focusComposer'
+  | 'voiceInput'
   | 'sideChat'
   | 'addFiles'
   | 'addMenu'
@@ -1375,8 +1378,9 @@ export function buildShortcutList({
     { group: 'sessions', action: 'answerPermission', keys: '1-9' },
     { group: 'sessions', action: 'cancelTurn', keys: 'Esc' },
     { group: 'sessions', action: 'findInSession', keys: 'Mod+F' },
-    // Composer: 2 editable, then 6 fixed.
+    // Composer: 3 editable, then 6 fixed.
     ...customItem('focusComposer'),
+    ...customItem('voiceInput'),
     ...customItem('sideChat'),
     { group: 'composer', action: 'send', keys: sendKey === 'enter' ? 'Enter' : 'Mod+Enter' },
     {

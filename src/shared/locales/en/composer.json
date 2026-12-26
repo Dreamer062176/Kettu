@@ -111,6 +111,11 @@
     "noModelMatch": "No models match",
     "chooseModel": "Choose a model",
     "voiceInput": "Voice input",
+    "voiceStop": "Stop and transcribe (Esc to cancel)",
+    "voiceTranscribing": "Transcribing voice…",
+    "voiceUnsupported": "Microphone recording is not available in this environment.",
+    "voiceMicDenied": "Could not access the microphone: {{error}}",
+    "voiceEmpty": "No speech detected. Try again.",
     "discardRecording": "Discard recording",
     "useRecording": "Use recording"
   },

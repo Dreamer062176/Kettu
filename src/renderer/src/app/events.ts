@@ -5,6 +5,7 @@ export type CaptureAnswer = { kind: 'attached' } | { kind: 'refused'; reason: st
 
 export type AppEvent =
   | { kind: 'focus-composer'; sessionId?: string | null; paneId?: string | null }
+  | { kind: 'voice-toggle' }
   | { kind: 'focus-browser-address'; sessionId: string } // Mod+L typed in a session's browser page
   | { kind: 'ask-selection' } // Mod+L with text selected in the terminal
   | { kind: 'new-terminal'; panel?: string }

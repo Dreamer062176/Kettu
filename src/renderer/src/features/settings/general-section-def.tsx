@@ -20,7 +20,14 @@ import {
   ThoughtExpandChoice,
 } from './conversation-controls'
 import { CloseWindowChoice, CloseWindowNote } from './close-window'
-import { GeneralSwitch, Language, NewSessionListChoice, OpenAtLogin } from './general-controls'
+import {
+  GeneralSwitch,
+  Language,
+  NewSessionListChoice,
+  OpenAtLogin,
+  VoiceModelInput,
+  VoiceProviderChoice,
+} from './general-controls'
 import { WebLockAutoLockRow, WebLockPasswordRow } from './web-lock-section'
 import { useWebLockStore } from '@renderer/stores/web-lock'
 import { group } from './section-group'
@@ -118,6 +125,18 @@ export function useGeneralSection(): SectionDef {
         setting: 'general.running-send',
         group: input,
         render: () => <RunningSend />,
+      },
+      {
+        id: 'voice-provider',
+        setting: 'general.voice-provider',
+        group: input,
+        render: () => <VoiceProviderChoice />,
+      },
+      {
+        id: 'voice-model',
+        setting: 'general.voice-model',
+        group: input,
+        render: () => <VoiceModelInput />,
       },
       {
         id: 'new-session-list',

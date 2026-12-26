@@ -227,6 +227,7 @@ import {
   ComposerNotices,
 } from './cache-notice'
 import { ContinueButton, QueueButton, SendButton, StopButton } from './send-button'
+import { VoiceInputButton } from './voice-input-button'
 import { ThemedTools } from './themed-tools'
 import { SwitchConfirm } from './switch-confirm'
 import { SwitchStrip } from './switch-strip'
@@ -3540,7 +3541,20 @@ function ComposerInner({
         }
         models={[]}
         voice={false}
-        send={sendControl}
+        send={
+          <span className="kettu-send-group">
+            {!side && (
+              <VoiceInputButton
+                paneId={paneId}
+                onTranscript={(text) => {
+                  box.editor.current?.insert(text)
+                  box.editor.current?.focus()
+                }}
+              />
+            )}
+            {sendControl}
+          </span>
+        }
         tools={
           toolsTheme &&
           ((controls) => (

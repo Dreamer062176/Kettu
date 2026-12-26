@@ -826,6 +826,7 @@ export const HOST_REQUEST_LIMITS: Readonly<Record<HostMethod, number | null>> = 
   'ssh.answerSignIn': HOST_MS,
   'ssh.listKeyFiles': HOST_MS,
   'ssh.listAgentKeys': HOST_MS,
+  'voice.transcribe': AGENT_MS,
   'providers.list': HOST_MS,
   'providers.get': HOST_MS,
   'providers.presets': AGENT_MS,

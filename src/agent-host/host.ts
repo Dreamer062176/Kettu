@@ -1,4 +1,5 @@
 import { randomUUID as mcpId } from 'node:crypto'
+import { transcribeVoice } from './voice'
 import { githubReferenceOf } from '@shared/git'
 import type { ProjectFolderLink, ProjectLinkTarget } from '@shared/files'
 import { checkBotExtraFolderSafety } from '@shared/bots'
@@ -13411,6 +13412,15 @@ export class AgentHost {
         return { deviceIds: this.deviceAccess.list() }
       },
       'devices.forget': ({ deviceId }) => this.deviceAccess.remove(deviceId),
+      'voice.transcribe': (params) =>
+        transcribeVoice(
+          {
+            listProviders: () => this.providers.list(),
+            getProvider: (id) => this.providers.get(id),
+            getSecretKey: (id) => this.providers.getSecretKey(id),
+          },
+          params,
+        ),
       'providers.list': () => this.providers.list(),
       'providers.get': ({ providerId }) => this.providers.get(providerId),
       'providers.presets': (params) => this.providers.presets(params ?? undefined),

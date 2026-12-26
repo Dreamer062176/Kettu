@@ -874,3 +874,70 @@ body[data-composer-menu-open] .kettu-toasts[data-toast-placement='bottom'] {
     transform: none;
   }
 }
+
+/* Composer voice input microphone button seated beside Send. */
+.kettu-send-group {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--spacing-scale));
+}
+.kettu-voice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(5px * var(--spacing-scale));
+  height: calc(28px * var(--ui-scale));
+  min-width: calc(28px * var(--ui-scale));
+  padding: 0 calc(6px * var(--spacing-scale));
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--composer-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-xs) ease,
+    color var(--duration-xs) ease;
+}
+.kettu-voice-btn:hover:not(:disabled) {
+  background: var(--composer-hover-fill);
+  color: var(--composer-ink);
+}
+.kettu-voice-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.kettu-voice-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.kettu-voice-btn[data-phase='recording'] {
+  padding: 0 calc(10px * var(--spacing-scale));
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+.kettu-voice-btn__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: kettu-voice-pulse 1.2s ease-in-out infinite;
+}
+.kettu-voice-btn__time {
+  font-size: calc(11.5px * var(--ui-scale));
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+@keyframes kettu-voice-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kettu-voice-btn__dot {
+    animation: none;
+  }
+}

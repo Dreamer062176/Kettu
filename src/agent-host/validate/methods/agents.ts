@@ -56,7 +56,9 @@ const INSTALL_METHODS: ReadonlySet<unknown> = new Set<AgentInstallMethod['id']>(
 /** Checks the parameters of the `agents.*`, `proxy.*`, `usage.*`, `providers.*`, `agentProviders.*`, `protocolBridge.*` methods. */
 export function agentsValidators(
   platform: Platform,
-): ValidatorsOf<'agents' | 'proxy' | 'usage' | 'providers' | 'agentProviders' | 'protocolBridge'> {
+): ValidatorsOf<
+  'agents' | 'proxy' | 'usage' | 'providers' | 'agentProviders' | 'protocolBridge' | 'voice'
+> {
   const { agent, agentWithForce } = requestShapes(platform)
   return {
     'agents.list': none,
@@ -340,6 +342,21 @@ export function agentsValidators(
         out.force = o.force
       }
       return out
+    },
+    'voice.transcribe': (params) => {
+      const o = fields(params)
+      const audioBase64 = string(o, 'audioBase64', 36_000_000)
+      const mimeType = string(o, 'mimeType', 128)
+      const providerId = optionalString(o, 'providerId', ID_CHARS)
+      const model = optionalString(o, 'model', ID_CHARS)
+      const language = optionalString(o, 'language', 32)
+      return {
+        audioBase64,
+        mimeType,
+        ...(providerId ? { providerId } : {}),
+        ...(model ? { model } : {}),
+        ...(language ? { language } : {}),
+      }
     },
     'providers.list': none,
     'providers.get': (params) => ({ providerId: validateProviderId(fields(params).providerId) }),

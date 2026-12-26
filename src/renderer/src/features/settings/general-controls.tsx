@@ -1,6 +1,6 @@
 // The controls of General.
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Globe02Icon } from '@hugeicons/core-free-icons'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
@@ -17,7 +17,8 @@ import { menuAgents as startMenuAgents } from '@renderer/features/session/new-se
 import { agentName, usableAgents } from '@renderer/stores/agents'
 import { useHostScope } from '@renderer/stores/host-scope'
 import { resetNewSessionDefaultAgent } from '@renderer/stores/view'
-import { ControlError, SettingSelect, SettingSwitch } from './controls'
+import { ControlError, SetInput, SettingSelect, SettingSwitch } from './controls'
+import { useHostProviders, useProvidersActions } from '@renderer/stores/providers'
 import { LanguageFlag } from './language-flag'
 import {
   defaultAgentChoice,
@@ -247,5 +248,89 @@ export function OpenAtLogin({
         </p>
       )}
     </>
+  )
+}
+
+const AUTO_VOICE_PROVIDER = '__auto__'
+
+export function VoiceProviderChoice() {
+  const { t } = useTranslation('settings')
+  const value = useSettings().general.voiceProviderId ?? AUTO_VOICE_PROVIDER
+  const hostProviders = useHostProviders(null)
+  const { refresh: loadProviders } = useProvidersActions()
+  const [apply, error] = useApply()
+
+  useEffect(() => {
+    if (!hostProviders.loaded && !hostProviders.loading) {
+      void loadProviders().catch(() => {})
+    }
+  }, [hostProviders.loaded, hostProviders.loading, loadProviders])
+
+  const openAiProviders = useMemo(
+    () =>
+      hostProviders.providers.filter(
+        (p) => !p.disabled && Boolean(p.endpoints.chat ?? p.endpoints.responses),
+      ),
+    [hostProviders.providers],
+  )
+
+  const options = useMemo(
+    () => [
+      { value: AUTO_VOICE_PROVIDER, label: t('general.voiceProvider.auto') },
+      ...openAiProviders.map((p) => ({
+        value: p.id,
+        label: p.name,
+        meta: p.isLocal ? 'local' : undefined,
+      })),
+    ],
+    [openAiProviders, t],
+  )
+
+  return (
+    <span className="k-end">
+      <ControlError error={error} />
+      <SettingSelect
+        label={t('general.voiceProvider.name')}
+        value={value}
+        options={options}
+        onChange={(v) =>
+          apply({ general: { voiceProviderId: v === AUTO_VOICE_PROVIDER ? null : v } })
+        }
+      />
+    </span>
+  )
+}
+
+export function VoiceModelInput() {
+  const { t } = useTranslation('settings')
+  const saved = useSettings().general.voiceModel || DEFAULT_SETTINGS.general.voiceModel
+  const [editing, setEditing] = useState<string | null>(null)
+  const [apply, error] = useApply()
+  const value = editing ?? saved
+
+  const commit = () => {
+    const next = value.trim() || DEFAULT_SETTINGS.general.voiceModel
+    setEditing(null)
+    if (next !== saved) {
+      void apply({ general: { voiceModel: next } })
+    }
+  }
+
+  return (
+    <span className="k-end">
+      <ControlError error={error} />
+      <SetInput
+        aria-label={t('general.voiceModel.name')}
+        value={value}
+        placeholder="whisper-1"
+        onChange={(e) => setEditing(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.currentTarget.blur()
+          }
+        }}
+      />
+    </span>
   )
 }

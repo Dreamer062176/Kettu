@@ -531,6 +531,11 @@ export function useKeyboardShortcuts(): void {
         return run(event, () => emitAppEvent({ kind: 'focus-composer' }))
       }
 
+      // 11b. 可自定义：语音输入开始/停止录音。
+      if (!inTerminal && !view.settings.open && matchCustom('voiceInput')) {
+        return run(event, () => emitAppEvent({ kind: 'voice-toggle' }))
+      }
+
       // 12. 可自定义：侧聊小窗开关。
       if (matchCustom('sideChat') && view.main.kind === 'session' && !view.settings.open) {
         const { sessionId } = view.main

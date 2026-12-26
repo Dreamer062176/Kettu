@@ -103,6 +103,7 @@ import {
   type UnifiedModelPick,
 } from '@renderer/features/agents/agent-model-picker'
 import { SendButton } from '@renderer/features/session/composer/send-button'
+import { VoiceInputButton } from '@renderer/features/session/composer/voice-input-button'
 import { dialStops, type SelectOption } from '@renderer/features/session/composer/levels'
 import { resolveAgentSourceStatus } from '@shared/agent-availability'
 import { tightestLimit } from '@shared/session-groups'
@@ -2346,21 +2347,31 @@ function DraftComposer({
                 </Tooltip>
               </div>
             ) : (
-              <Tooltip>
-                <TooltipTrigger render={<span className="kettu-send-wrap" />}>
-                  <BoxReads box={box} read={canSend}>
-                    {(sends) => (
-                      <SendButton
-                        disabled={!sends}
-                        busy={submitting}
-                        label={t('newSession.send')}
-                        onClick={() => void send()}
-                      />
-                    )}
-                  </BoxReads>
-                </TooltipTrigger>
-                <TooltipContent>{blocked ?? t('newSession.send')}</TooltipContent>
-              </Tooltip>
+              <span className="kettu-send-group">
+                <VoiceInputButton
+                  paneId={paneId}
+                  disabled={submitting}
+                  onTranscript={(text) => {
+                    editor.current?.insert(text)
+                    editor.current?.focus()
+                  }}
+                />
+                <Tooltip>
+                  <TooltipTrigger render={<span className="kettu-send-wrap" />}>
+                    <BoxReads box={box} read={canSend}>
+                      {(sends) => (
+                        <SendButton
+                          disabled={!sends}
+                          busy={submitting}
+                          label={t('newSession.send')}
+                          onClick={() => void send()}
+                        />
+                      )}
+                    </BoxReads>
+                  </TooltipTrigger>
+                  <TooltipContent>{blocked ?? t('newSession.send')}</TooltipContent>
+                </Tooltip>
+              </span>
             )
           }
           labels={{

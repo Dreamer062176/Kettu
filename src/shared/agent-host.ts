@@ -2393,6 +2393,21 @@ export interface RetrySwitchAgentParams {
 export type SessionCreateWorktree =
   { base: string; branch?: string; repositories?: string[] } | { path: string }
 
+export interface VoiceTranscribeParams {
+  audioBase64: string
+  mimeType: string
+  providerId?: string
+  model?: string
+  language?: string
+}
+
+export interface VoiceTranscribeResult {
+  text: string
+  providerId: string
+  providerName: string
+  model: string
+}
+
 export interface HostContract
   extends
     PluginContract,
@@ -5131,6 +5146,7 @@ export interface HostContract
     params: { agentProvider: SshAgentProvider; agentSocketPath?: string }
     result: SshAgentKeysResult
   }
+  'voice.transcribe': { params: VoiceTranscribeParams; result: VoiceTranscribeResult }
   // 本机静态模型服务商库（不含自建运行时网关）。
   'providers.list': { params: void; result: ProviderEntry[] }
   'providers.get': { params: { providerId: string }; result: ProviderEntry | null }
@@ -5969,6 +5985,7 @@ export const HOST_METHODS = [
   'ssh.answerSignIn',
   'ssh.listKeyFiles',
   'ssh.listAgentKeys',
+  'voice.transcribe',
   'providers.list',
   'providers.get',
   'providers.presets',

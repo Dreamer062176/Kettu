@@ -330,6 +330,8 @@ export interface SettingsFile {
     runningSend: RunningSend // what sending while a turn runs does; the other shortcut flips it
     restoreLastSession: boolean
     newSessionList: NewSessionList // what New session lists under the input
+    voiceProviderId: string | null // model provider used for Whisper voice input; null picks first OpenAI-compatible provider
+    voiceModel: string // Whisper transcription model id (default whisper-1)
     confirmQuitWhileRunning: boolean
     openAtLogin: boolean // start at login, so routines keep their schedule
     background: boolean // keep running after the last window closes
@@ -1428,6 +1430,8 @@ export const DEFAULT_SETTINGS: SettingsFile = {
     runningSend: 'queue',
     restoreLastSession: true,
     newSessionList: 'sessions',
+    voiceProviderId: null,
+    voiceModel: 'whisper-1',
     confirmQuitWhileRunning: true,
     openAtLogin: false,
     background: false,
