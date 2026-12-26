@@ -712,6 +712,24 @@
       "description": "关闭时，切到别的应用后动效会暂停，更省电。窗口最小化或看不见时始终暂停。",
       "keywords": "动画 动效 失焦 后台 暂停 性能 省电 显卡 animation focus blur background performance battery"
     },
+    "startFoxStyle": {
+      "name": "新会话页狐狸图标样式",
+      "description": "选择新会话页居中显示的狐狸图标样式：自动模式下暗色使用单色浮雕、浅色跟随已选应用图标。",
+      "keywords": "狐狸 logo 图标 样式 彩色 单色 浮雕 应用图标 新会话 首页 fox mark style auto app icon monochrome",
+      "auto": "自动（暗色浮雕 · 浅色图标）",
+      "app-icon": "跟随应用图标",
+      "monochrome": "始终单色浮雕"
+    },
+    "startFoxEffect": {
+      "name": "新会话页狐狸图标动效",
+      "description": "控制新会话页居中浮雕狐狸图标的呼吸浮游、镜面扫光与悬停微光效果。",
+      "keywords": "狐狸 logo 图标 动效 特效 呼吸 扫光 悬停 静态 新会话 首页 fox mark effect animation sheen float hover static",
+      "all": "全部开启",
+      "hover": "仅悬停唤醒",
+      "sheen": "仅镜面扫光",
+      "float": "仅呼吸浮游",
+      "static": "静态"
+    },
     "trustInKettuLook": {
       "name": "审批和登录一直用 Kettu 的样子",
       "description": "关闭时，主题也会改变审批、登录、安装和删除这些界面的样子。上面的文字和按钮始终由 Kettu 给出。",

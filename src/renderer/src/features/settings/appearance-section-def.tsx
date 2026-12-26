@@ -28,6 +28,8 @@ import {
   ColorMode,
   PowerSaving,
   ReduceMotion,
+  StartFoxStyleControl,
+  StartFoxEffectControl,
   SidebarActivityTime,
   SidebarAutoFollow,
   SidebarHover,
@@ -144,6 +146,18 @@ export function useAppearanceSection(): SectionDef {
         setting: 'appearance.background-motion',
         group: motionGroup,
         render: () => <BackgroundMotion label={t('appearance.backgroundMotion.name')} />,
+      },
+      {
+        id: 'start-fox-style',
+        setting: 'appearance.start-fox-style',
+        group: motionGroup,
+        render: () => <StartFoxStyleControl />,
+      },
+      {
+        id: 'start-fox-effect',
+        setting: 'appearance.start-fox-effect',
+        group: motionGroup,
+        render: () => <StartFoxEffectControl />,
       },
       {
         id: 'zoom',

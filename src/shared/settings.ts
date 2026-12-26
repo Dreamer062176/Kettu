@@ -272,6 +272,10 @@ export const ISLAND_STYLES = ['auto', 'notch', 'pill'] as const
 export type IslandStyle = (typeof ISLAND_STYLES)[number]
 
 export type ReduceMotion = 'system' | 'always'
+export const START_FOX_STYLES = ['auto', 'app-icon', 'monochrome'] as const
+export type StartFoxStyle = (typeof START_FOX_STYLES)[number]
+export const START_FOX_EFFECTS = ['all', 'hover', 'sheen', 'float', 'static'] as const
+export type StartFoxEffect = (typeof START_FOX_EFFECTS)[number]
 
 /** What Reduce motion comes to: power saving stops all motion, whatever the user chose there. */
 export function shownReduceMotion(
@@ -410,6 +414,8 @@ export interface SettingsFile {
     codeBlockWrap: boolean // wrap long lines in markdown code blocks by default
     codeBlockExpand: boolean // show long markdown code blocks expanded instead of auto-collapsing
     reduceMotion: ReduceMotion
+    startFoxStyle: StartFoxStyle // icon style for the centered fox mark on New session
+    startFoxEffect: StartFoxEffect // motion effect preset for the sculpted fox mark on New session
     backgroundMotion: boolean // keep animations playing in a visible window without the focus
     // Nothing moves, whatever the two above say, and what an agent writes is drawn in larger steps.
     powerSaving: boolean
@@ -1493,6 +1499,8 @@ export const DEFAULT_SETTINGS: SettingsFile = {
     codeBlockWrap: false,
     codeBlockExpand: false,
     reduceMotion: 'system',
+    startFoxStyle: 'auto',
+    startFoxEffect: 'all',
     backgroundMotion: false,
     powerSaving: false,
     // 默认 100% 原始缩放，重置（Cmd+0 / 设置页重置）也回到 100%；已保存的自定义缩放（含旧版 110%）保持不变。

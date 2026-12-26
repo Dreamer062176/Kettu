@@ -259,7 +259,6 @@ import {
 } from './new-session/prepared'
 import { pickupSessions, pickupState } from './new-session/picker'
 import { RecentArtifacts } from './new-session/recent-artifacts'
-import { StartActivityCard } from './new-session/activity-card'
 import { WelcomeHeading } from './new-session/welcome-heading'
 import { AgentGuide } from './new-session/agent-guide'
 import { FailedAgentsLine } from './new-session/failed-agents-line'
@@ -556,7 +555,6 @@ export function NewSessionView({
               <section className="ui-as-start kettu-start" data-phase="start">
                 <StartStyles />
                 <WelcomeHeading />
-                {!parent && !inWorkflowMode && <StartActivityCard />}
                 <DraftComposer
                   key={parent?.id ?? 'root'}
                   draftKey={draftKey}

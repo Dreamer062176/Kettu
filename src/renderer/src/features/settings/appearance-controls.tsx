@@ -1,8 +1,14 @@
 // The controls of Appearance: color mode, motion, window and sidebar.
 
 import { useTranslation } from 'react-i18next'
-import { shownReduceMotion, type SettingsFile } from '@shared/settings'
-import { ControlError, Segmented, SettingSwitch } from './controls'
+import {
+  DEFAULT_SETTINGS,
+  shownReduceMotion,
+  START_FOX_EFFECTS,
+  START_FOX_STYLES,
+  type SettingsFile,
+} from '@shared/settings'
+import { ControlError, Segmented, SettingSelect, SettingSwitch } from './controls'
 import { useApply } from './use-apply'
 import { useSettings } from './use-settings'
 
@@ -84,6 +90,49 @@ export function BackgroundMotion({ label }: { label: string }) {
         onChange={(v) => apply({ appearance: { backgroundMotion: v } })}
       />
     </>
+  )
+}
+
+export function StartFoxStyleControl() {
+  const { t } = useTranslation('settings')
+  const value = useSettings().appearance.startFoxStyle ?? DEFAULT_SETTINGS.appearance.startFoxStyle
+  const [apply, error] = useApply()
+  return (
+    <span className="k-end">
+      <ControlError error={error} />
+      <SettingSelect
+        label={t('appearance.startFoxStyle.name')}
+        value={value}
+        options={START_FOX_STYLES.map((style) => ({
+          value: style,
+          label: t(`appearance.startFoxStyle.${style}`),
+        }))}
+        onChange={(v) => apply({ appearance: { startFoxStyle: v } })}
+      />
+    </span>
+  )
+}
+
+export function StartFoxEffectControl() {
+  const { t } = useTranslation('settings')
+  const { appearance } = useSettings()
+  const still = shownReduceMotion(appearance) === 'always'
+  const value = appearance.startFoxEffect ?? DEFAULT_SETTINGS.appearance.startFoxEffect
+  const [apply, error] = useApply()
+  return (
+    <span className="k-end">
+      <ControlError error={error} />
+      <SettingSelect
+        label={t('appearance.startFoxEffect.name')}
+        value={still ? 'static' : value}
+        disabled={still}
+        options={START_FOX_EFFECTS.map((effect) => ({
+          value: effect,
+          label: t(`appearance.startFoxEffect.${effect}`),
+        }))}
+        onChange={(v) => apply({ appearance: { startFoxEffect: v } })}
+      />
+    </span>
   )
 }
 

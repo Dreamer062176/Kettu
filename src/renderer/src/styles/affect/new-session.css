@@ -21,33 +21,231 @@
   }
 }
 
-/* New session anchors the left-aligned heading and activity card in the upper third while
-   docking the composer in the lower region with balanced vertical breathing room. */
+/* New session centers a sculpted monochrome fox mark and greeting in the open canvas while
+   docking recent pick-up rows and the composer cleanly near the bottom. */
 .ui-as-start.kettu-start {
   flex: 1 0 auto;
   justify-content: flex-start;
   width: min(720px, calc(100% - 48px));
   min-height: 0;
-  padding-top: clamp(48px, 13vh, 144px);
-  padding-bottom: clamp(44px, 7vh, 72px);
+  padding-top: clamp(32px, 8vh, 96px);
+  padding-bottom: clamp(32px, 6vh, 64px);
 }
 .ui-as-start.kettu-start > * {
   order: 1;
 }
 .ui-as-start.kettu-start > :is(.ui-as-start__title, .kettu-start__hero) {
   order: 0;
-  align-self: flex-start;
+  align-self: center;
   width: 100%;
-  margin-bottom: 18px;
-  text-align: left;
+  margin-top: auto;
+  margin-bottom: auto;
+  padding: 20px 0 36px;
+  text-align: center;
 }
 .kettu-start__hero {
   display: flex;
   flex-direction: column;
-  gap: calc(5px * var(--spacing-scale));
+  align-items: center;
+  gap: calc(6px * var(--spacing-scale));
+}
+.kettu-start__logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: calc(12px * var(--spacing-scale));
+  color: var(--composer-ink);
+  user-select: none;
+  cursor: default;
+  transition:
+    transform var(--duration-base) var(--ease-standard),
+    color var(--duration-base) ease;
+}
+.kettu-start__logo-aura {
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--composer-ink) 12%, transparent) 0%,
+    transparent 68%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-base) ease,
+    transform var(--duration-base) var(--ease-standard),
+    background var(--duration-base) ease;
+}
+.kettu-start__logo-svg {
+  position: relative;
+  width: calc(56px * var(--ui-scale));
+  height: calc(56px * var(--ui-scale));
+  display: block;
+  will-change: transform;
+}
+.kettu-start__logo-badge {
+  position: relative;
+  display: none;
+  width: calc(56px * var(--ui-scale));
+  height: calc(56px * var(--ui-scale));
+  border-radius: calc(14px * var(--ui-scale));
+  overflow: hidden;
+  box-shadow: var(--elevation-card);
+  will-change: transform;
+}
+.kettu-start__logo-badge::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    112deg,
+    transparent 42%,
+    color-mix(in srgb, var(--canvas) 44%, transparent) 50%,
+    transparent 58%
+  );
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.kettu-start__logo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Style modes: app-icon always shows badge; monochrome always shows sculpted SVG;
+   auto shows badge in light mode and sculpted monochrome relief in dark mode. */
+.kettu-start__logo[data-style='app-icon'] .kettu-start__logo-svg {
+  display: none;
+}
+.kettu-start__logo[data-style='app-icon'] .kettu-start__logo-badge {
+  display: block;
+}
+.kettu-start__logo[data-style='auto'] .kettu-start__logo-svg {
+  display: none;
+}
+.kettu-start__logo[data-style='auto'] .kettu-start__logo-badge {
+  display: block;
+}
+[data-theme='dark'] .kettu-start__logo[data-style='auto'] .kettu-start__logo-svg {
+  display: block;
+}
+[data-theme='dark'] .kettu-start__logo[data-style='auto'] .kettu-start__logo-badge {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kettu-start__logo[data-style='auto'] .kettu-start__logo-svg {
+    display: block;
+  }
+  :root:not([data-theme='light']) .kettu-start__logo[data-style='auto'] .kettu-start__logo-badge {
+    display: none;
+  }
+}
+.kettu-start__logo-sheen {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.kettu-start__logo:is([data-effect='all'], [data-effect='float']) .kettu-start__logo-aura {
+  opacity: 0.7;
+  animation: kettu-fox-aura 6s ease-in-out infinite;
+}
+.kettu-start__logo:is([data-effect='all'], [data-effect='float'])
+  :is(.kettu-start__logo-svg, .kettu-start__logo-badge) {
+  animation: kettu-fox-float 6s ease-in-out infinite;
+}
+.kettu-start__logo:is([data-effect='all'], [data-effect='sheen']) .kettu-start__logo-sheen {
+  animation: kettu-fox-sheen 7.5s ease-in-out infinite;
+}
+.kettu-start__logo:is([data-effect='all'], [data-effect='sheen']) .kettu-start__logo-badge::after {
+  animation: kettu-fox-badge-sheen 7.5s ease-in-out infinite;
+}
+@media (hover: hover) {
+  .kettu-start__logo:is([data-effect='all'], [data-effect='hover']):hover {
+    transform: scale(1.05);
+    color: color-mix(in srgb, var(--send) 58%, var(--composer-ink));
+  }
+  .kettu-start__logo:is([data-effect='all'], [data-effect='hover']):hover .kettu-start__logo-aura {
+    opacity: 1;
+    transform: scale(1.16);
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--send) 22%, transparent) 0%,
+      transparent 70%
+    );
+  }
+}
+@keyframes kettu-fox-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes kettu-fox-aura {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+@keyframes kettu-fox-sheen {
+  0%,
+  68% {
+    transform: translateX(-520px);
+    opacity: 0;
+  }
+  76% {
+    opacity: 1;
+  }
+  92% {
+    transform: translateX(620px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(620px);
+    opacity: 0;
+  }
+}
+@keyframes kettu-fox-badge-sheen {
+  0%,
+  68% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  76% {
+    opacity: 1;
+  }
+  92% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kettu-start__logo-svg,
+  .kettu-start__logo-badge,
+  .kettu-start__logo-badge::after,
+  .kettu-start__logo-aura,
+  .kettu-start__logo-sheen {
+    animation: none !important;
+  }
+  .kettu-start__logo-sheen,
+  .kettu-start__logo-badge::after {
+    opacity: 0;
+  }
 }
 .kettu-start__hero > .ui-as-start__title {
-  text-align: left;
+  text-align: center;
 }
 .kettu-start__subtitle {
   margin: 0;
@@ -58,7 +256,7 @@
 .ui-as-start.kettu-start > .ui-as-start__composer {
   order: 2;
   flex-shrink: 0;
-  margin-top: auto;
+  margin-top: 0;
 }
 .ui-as-start.kettu-start > .kettu-start__notes {
   order: 3;
@@ -364,8 +562,8 @@
   display: grid;
   grid-template-rows: 1fr;
   width: 100%;
-  margin-top: 4px;
-  margin-bottom: 24px;
+  margin-top: 0;
+  margin-bottom: 14px;
   animation: ui-as-cmd-in var(--duration-open) ease both var(--duration-xs);
   transition:
     grid-template-rows var(--duration-base) var(--ease-standard),

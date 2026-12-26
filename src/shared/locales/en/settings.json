@@ -714,6 +714,24 @@
       "description": "Off, animations pause while another app is in front, which saves power. They always pause while the window is out of sight.",
       "keywords": "animation focus blur unfocused inactive window pause performance battery gpu"
     },
+    "startFoxStyle": {
+      "name": "New session fox mark style",
+      "description": "Choose how the centered fox mark appears on New session. Auto uses monochrome sculpted relief in dark mode and your selected app icon in light mode.",
+      "keywords": "fox logo mark style color monochrome sculpted app icon new session home",
+      "auto": "Auto (monochrome dark, icon light)",
+      "app-icon": "Follow app icon",
+      "monochrome": "Always monochrome"
+    },
+    "startFoxEffect": {
+      "name": "New session fox mark effect",
+      "description": "Choose the ambient float, specular sheen, and hover warmth on the sculpted fox mark.",
+      "keywords": "fox logo mark effect animation sheen float hover static new session home",
+      "all": "All effects",
+      "hover": "Hover warmth only",
+      "sheen": "Specular sheen only",
+      "float": "Ambient float only",
+      "static": "Static"
+    },
     "trustInKettuLook": {
       "name": "Keep approvals and sign-in in Kettu's look",
       "description": "Off, a theme also restyles approvals, sign-in, installing and deleting. Their words and buttons always come from Kettu.",
