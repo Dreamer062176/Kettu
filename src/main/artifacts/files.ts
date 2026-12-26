@@ -202,6 +202,14 @@ export class ArtifactFiles {
     shell.showItemInFolder(await this.copyOut(id, version))
   }
 
+  /**
+   * `artifact:local-path`: writes the same temporary copy as `openExternal` / `reveal` and returns
+   * its local file path so the user can copy or share it with another conversation.
+   */
+  async localPath(id: unknown, version: unknown): Promise<string> {
+    return this.copyOut(id, version)
+  }
+
   /** Copies the version's files into the temporary folder; the page that opens it. */
   private async copyOut(id: unknown, version: unknown): Promise<string> {
     const found = await this.find(id, version)

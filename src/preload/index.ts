@@ -234,6 +234,7 @@ const api: KettuApi = {
     partThumbnail: (id, version, part) => invoke('artifact:part-thumbnail', id, version, part),
     openExternal: (id, version) => invoke('artifact:open-external', id, version),
     reveal: (id, version) => invoke('artifact:reveal', id, version),
+    localPath: (id, version) => invoke('artifact:local-path', id, version),
     export: (id, version) => invoke('artifact:export', id, version),
     exportAs: (id, version, format, sheet) =>
       invoke('artifact:export-as', id, version, format, sheet ?? null),

@@ -694,6 +694,7 @@ export interface IpcInvokeContract
   }
   'artifact:open-external': { args: [id: string, version: number]; result: void }
   'artifact:reveal': { args: [id: string, version: number]; result: void }
+  'artifact:local-path': { args: [id: string, version: number]; result: string }
   // The path written; false when the user cancelled the save dialog.
   'artifact:export': { args: [id: string, version: number]; result: string | false }
   // A page's image as a base64 PNG, for a message to an agent; null when it cannot render.
@@ -1493,6 +1494,8 @@ export interface KettuApi
     openExternal(id: string, version: number): Promise<void>
     /** Selects a copy of the version in the system file manager, as `openExternal` would open it. */
     reveal(id: string, version: number): Promise<void>
+    /** Writes the temporary copy used by `openExternal` / `reveal` and returns its local file path. */
+    localPath(id: string, version: number): Promise<string>
     /**
      * Asks where to save the version: its HTML file, or a folder for its files when it has
      * several. The path written, true where a browser saved it, or false when the user cancelled.

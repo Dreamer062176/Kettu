@@ -624,6 +624,7 @@ export function webApi(link: HostLink, settings: WebSettings, context: WebHostCo
       },
       openExternal: () => unsupported('open an artifact outside the app'),
       reveal: () => unsupported('show an artifact in the file manager'),
+      localPath: () => unsupported('copy an artifact local path'),
       export: async (ref, version) => {
         const { link: at, id } = keeps(ref)
         const read = (await at.request('artifacts.read', { id, version })) as ArtifactContent

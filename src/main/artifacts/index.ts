@@ -312,6 +312,11 @@ export class Artifacts {
     return this.files.reveal(id, version)
   }
 
+  /** `artifact:local-path`. */
+  localPath(id: unknown, version: unknown): Promise<string> {
+    return this.files.localPath(id, version)
+  }
+
   /** `artifact:export`. */
   export(window: BrowserWindow | null, id: unknown, version: unknown): Promise<string | false> {
     return this.files.export(window, id, version)

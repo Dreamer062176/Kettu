@@ -217,6 +217,9 @@
     "copyReference": "Copy reference",
     "referenceCopied": "Copied the reference",
     "referenceCopyFailed": "Couldn’t copy the reference",
+    "copyPath": "Copy file path",
+    "pathCopied": "Copied the file path",
+    "pathCopyFailed": "Couldn’t copy the file path",
     "editInNewSession": "Edit in a new session"
   },
   "dialog": {

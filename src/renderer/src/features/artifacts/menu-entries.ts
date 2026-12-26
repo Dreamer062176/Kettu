@@ -342,6 +342,25 @@ export function useEntries(target: MenuTarget, options: MenuOptions): Entry[] {
           failed,
         ),
     })
+    entries.push({
+      key: 'copy-path',
+      label: t('menu.copyPath'),
+      icon: Copy01Icon,
+      run: () =>
+        takeVersion(
+          taken,
+          async (version) => {
+            const filePath = await window.kettu.artifacts.localPath(
+              artifactRefOf(target.id),
+              version,
+            )
+            const copied = await copyText(filePath)
+            if (copied) toast(t('menu.pathCopied'))
+            else toast(t('menu.pathCopyFailed'), undefined, { tone: 'warning' })
+          },
+          failed,
+        ),
+    })
   }
   if (onShare) {
     entries.push({ key: 'share', label: t('menu.share'), icon: Share08Icon, run: onShare })

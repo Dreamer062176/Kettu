@@ -207,6 +207,9 @@
     "copyReference": "复制引用",
     "referenceCopied": "已复制引用",
     "referenceCopyFailed": "无法复制引用",
+    "copyPath": "复制文件路径",
+    "pathCopied": "已复制文件路径",
+    "pathCopyFailed": "无法复制文件路径",
     "editInNewSession": "在新会话中编辑"
   },
   "dialog": {
