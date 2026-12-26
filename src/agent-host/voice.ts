@@ -119,6 +119,30 @@ function extractErrorDetail(body: string, status: number): string {
   return trimmed.length > 240 ? `${trimmed.slice(0, 240)}...` : trimmed
 }
 
+const ASR_MODEL_RE = /(whisper|sensevoice|telespeech|transcribe|asr|speech-to-text)/i
+
+/**
+ * Resolves the model id to send to `/audio/transcriptions`. When the caller leaves the default
+ * `whisper-1` unchanged and the provider lists a concrete ASR model (such as
+ * `FunAudioLLM/SenseVoiceSmall` on SiliconFlow) without listing `whisper-1`, prefer that model so
+ * voice input works out of the box.
+ */
+export function resolveVoiceModel(
+  provider: Pick<ModelProvider, 'models'>,
+  requestedModel?: string | null,
+): string {
+  const trimmed = requestedModel?.trim() || ''
+  if (trimmed && trimmed !== DEFAULT_VOICE_MODEL) return trimmed
+  const models = provider.models
+  if (models.length > 0 && !models.some((m) => m.id === DEFAULT_VOICE_MODEL)) {
+    const enabledAsr = models.find((m) => m.enabled !== false && ASR_MODEL_RE.test(m.id))
+    if (enabledAsr) return enabledAsr.id
+    const anyAsr = models.find((m) => ASR_MODEL_RE.test(m.id))
+    if (anyAsr) return anyAsr.id
+  }
+  return trimmed || DEFAULT_VOICE_MODEL
+}
+
 export async function transcribeVoice(
   deps: VoiceTranscribeDeps,
   params: VoiceTranscribeParams,
@@ -137,7 +161,7 @@ export async function transcribeVoice(
   }
 
   const { provider, endpoint, apiKey } = resolveProvider(deps, params.providerId)
-  const model = params.model?.trim() || DEFAULT_VOICE_MODEL
+  const model = resolveVoiceModel(provider, params.model)
   const language = params.language?.trim() || undefined
   const url = buildTranscriptionUrl(endpoint)
 

@@ -389,7 +389,7 @@ export function useSettingsSections(client: ClientParts): SectionDef[][] {
       rows: [
         ...(composer
           ? under(composer, [
-              ...take(general, ['send-key', 'running-send']),
+              ...take(general, ['send-key', 'running-send', 'voice-provider', 'voice-model']),
               ...take(conversation, ['restore-prompt-on-cancel', 'restore-attachments-on-cancel']),
               ...take(general, ['new-session-list']),
               ...take(conversation, ['indicators', 'prompt-suggestions']),

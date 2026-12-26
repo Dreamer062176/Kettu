@@ -4,6 +4,7 @@ import {
   buildTranscriptionUrl,
   DEFAULT_VOICE_MODEL,
   normalizeAudioMime,
+  resolveVoiceModel,
   transcribeVoice,
 } from './voice'
 
@@ -49,6 +50,50 @@ describe('voice helpers', () => {
     expect(buildTranscriptionUrl('https://example.com/v1/audio/transcriptions')).toBe(
       'https://example.com/v1/audio/transcriptions',
     )
+  })
+
+  it('auto-selects a provider ASR model when default whisper-1 is unavailable', () => {
+    const siliconflow = fakeProvider({
+      models: [
+        {
+          id: 'deepseek-ai/DeepSeek-V3',
+          contextWindow: null,
+          price: null,
+          enabled: true,
+          source: 'synced',
+        },
+        {
+          id: 'FunAudioLLM/SenseVoiceSmall',
+          contextWindow: null,
+          price: null,
+          enabled: true,
+          source: 'synced',
+        },
+      ],
+    })
+    expect(resolveVoiceModel(siliconflow, DEFAULT_VOICE_MODEL)).toBe('FunAudioLLM/SenseVoiceSmall')
+    expect(resolveVoiceModel(siliconflow, '')).toBe('FunAudioLLM/SenseVoiceSmall')
+    expect(resolveVoiceModel(siliconflow, 'TeleAI/TeleSpeechASR')).toBe('TeleAI/TeleSpeechASR')
+
+    const openaiWithWhisper = fakeProvider({
+      models: [
+        {
+          id: 'whisper-1',
+          contextWindow: null,
+          price: null,
+          enabled: true,
+          source: 'preset',
+        },
+        {
+          id: 'FunAudioLLM/SenseVoiceSmall',
+          contextWindow: null,
+          price: null,
+          enabled: true,
+          source: 'synced',
+        },
+      ],
+    })
+    expect(resolveVoiceModel(openaiWithWhisper, DEFAULT_VOICE_MODEL)).toBe('whisper-1')
   })
 })
 

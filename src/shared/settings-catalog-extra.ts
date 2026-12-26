@@ -7,9 +7,9 @@ import type { CatalogEntry } from './settings-catalog'
 
 export const EXTRA_SETTINGS_CATALOG = {
   'general.voice-provider': {
-    section: 'general',
+    section: 'conversation',
     row: 'voice-provider',
-    group: 'general.groups.input',
+    group: 'conversation.groups.composer',
     name: 'general.voiceProvider.name',
     description: 'general.voiceProvider.description',
     keywords: 'general.voiceProvider.keywords',
@@ -24,9 +24,9 @@ export const EXTRA_SETTINGS_CATALOG = {
     }),
   },
   'general.voice-model': {
-    section: 'general',
+    section: 'conversation',
     row: 'voice-model',
-    group: 'general.groups.input',
+    group: 'conversation.groups.composer',
     name: 'general.voiceModel.name',
     description: 'general.voiceModel.description',
     keywords: 'general.voiceModel.keywords',
