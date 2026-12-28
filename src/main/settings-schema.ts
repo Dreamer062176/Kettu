@@ -1,3 +1,9 @@
+import {
+  applyAtLimitPatch,
+  checkAtLimit,
+  readAtLimit,
+  removeAgentFromAtLimit,
+} from './settings-at-limit'
 import { startingAgent } from '@shared/agent-availability'
 import { join } from 'node:path'
 import {
@@ -36,17 +42,12 @@ import {
   resolveExternalMcpSettings,
   type ExternalMcpSettings,
 } from '@shared/external-mcp'
-import { IN_APP_TOAST_DURATIONS } from '@shared/attention-toast'
 import { AUTOFIX_FAILURES_MAX, AUTOFIX_FAILURES_MIN } from '@shared/autofix'
+import { isToolLoopAbortCapOrNull, TOOL_LOOP_ABORT_CAPS } from '@shared/tool-loop-guard'
 import { BROWSER_ENGINE_MODES, BROWSER_IDLE_DETACH_MODES } from '@shared/browser'
+import { checkModelLine, readModelLine } from '@shared/model-line'
 import { PROJECT_SORT_MODES } from '@shared/project-sort'
-import {
-  isNotificationSoundPreset,
-  isNotificationSoundScenario,
-  normalizeNotificationSounds,
-  NOTIFICATION_SOUND_PRESETS,
-  NOTIFICATION_SOUND_TIMINGS,
-} from '@shared/notification-sounds'
+import { normalizeNotificationSounds } from '@shared/notification-sounds'
 import {
   AGENT_NAME_CHARS,
   APP_ICONS,
@@ -61,7 +62,6 @@ import {
   EFFORT_STYLES,
   START_FOX_EFFECTS,
   START_FOX_STYLES,
-  ISLAND_STYLES,
   INBOX_MIN_FREE_BYTES_MAX,
   INBOX_MIN_FREE_BYTES_MIN,
   AGENT_COLORS,
@@ -87,13 +87,10 @@ import {
   isFontFamilyName,
   isLinkSite,
   isSessionTitleConstraints,
-  isToolbarHiddenList,
   isToolbarItemList,
   isToolbarPartition,
   isUsageIndicator,
   normalizeToolbarSettings,
-  TOOLBAR_HIDEABLE_ITEMS,
-  TOOLBAR_ITEMS,
   type ToolbarItem,
   isValidInboxMinFreeBytes,
   readSidebarOrder,
@@ -108,7 +105,6 @@ import {
   NEW_SESSION_WORKSPACES,
   ONBOARDING_STEPS,
   RUNNING_SENDS,
-  SIDEBAR_PAGES,
   SIDEBAR_ARRANGEMENTS,
   SIDEBAR_STYLES,
   THIS_COMPUTER_NAMES,
@@ -146,7 +142,6 @@ import {
   DEFAULT_AGENT_UNSET,
 } from '@shared/settings'
 import { REPLY_CARD_MODES } from '@shared/reply-cards'
-import { isSidebarOrder, isSidebarPageList } from '@shared/sidebar-pages'
 import {
   checkAgentProxies,
   checkAgentProxy,
@@ -158,9 +153,23 @@ import {
 } from './settings-proxy-schema'
 import { checkBrowserSubagent } from './settings-browser-subagent-schema'
 import {
+  isOrder,
+  isPluginSlots,
+  isSidebarPages,
+  isToolbarHidden,
+  isToolbarItems,
+  isTrayWidgets,
+  TOOLBAR_APPEARANCE_KEYS,
+  TOOLBAR_LIST,
+} from './settings-schema-layout'
+import {
+  computerAppGrantKey,
+  hasOnlyComputerAppKeys,
   isComputerApp,
   isStopShortcut,
+  normalizeComputerApp,
   normalizeComputerAppId,
+  sameComputerAppGrant,
   sameComputerAppId,
   type ComputerApp,
 } from '@shared/computer-use'
@@ -170,17 +179,15 @@ import {
   CUSTOMIZABLE_SHORTCUT_MAP,
   isCustomizableShortcutId,
   sanitizeShortcutOverrides,
+  sanitizeStopSessionShortcut,
   sanitizeToggleWindowShortcut,
   validateCustomShortcut,
   validateGlobalShortcut,
+  validateStopSessionShortcut,
   type CustomShortcutOverrides,
 } from '@shared/shortcuts'
-import {
-  IDLE_LIMITS,
-  IDLE_RELEASE_MODES,
-  IN_VIEW_MINUTES,
-  OUT_OF_VIEW_MINUTES,
-} from '@shared/idle-release'
+import { IDLE_SESSIONS_FIELDS } from './settings-schema-idle'
+import { NOTIFICATIONS_FIELDS } from './settings-schema-notifications'
 import { IDLE_ARCHIVE_DAYS, isIdleArchiveDays } from '@shared/idle-archive'
 import { LANGUAGE_SETTINGS, resolveLocale, type Locale } from '@shared/locale'
 import {
@@ -211,9 +218,9 @@ import {
   DEFAULT_BOT_GLOBAL_SETTINGS,
 } from '@shared/bots'
 import { isOwnRelayId, isRelayRoutingMode, MAX_REGIONS, relayOrigin } from '@shared/remote/relay'
-import { isPluginNoticeChoices, readPluginNoticeChoices } from '@shared/plugin-notice-choices'
-import { isPluginSlotChoices, readPluginSlotChoices } from '@shared/plugin-slot-key'
-import { isTrayWidgetList, readTrayWidgets } from '@shared/tray-widgets'
+import { readPluginNoticeChoices } from '@shared/plugin-notice-choices'
+import { readPluginSlotChoices } from '@shared/plugin-slot-key'
+import { readTrayWidgets } from '@shared/tray-widgets'
 import {
   isRegionId,
   parseRelayPreference,
@@ -509,6 +516,17 @@ const isOptionalGlobalShortcut: Check = (value, path) => {
   return `"${path}" must be empty or a valid shortcut such as Alt+Space`
 }
 
+/** Validates `shortcuts.stopSession`: `'esc'`, `'double-esc'`, `'off'`, or a custom shortcut. */
+const isStopSessionSetting: Check = (value, path) => {
+  const checked = validateStopSessionShortcut(value)
+  if (checked.ok) return null
+  if (checked.reason === 'missing-modifier') {
+    return `"${path}" must be "esc", "double-esc", "off", or include Mod, Ctrl or Alt (or use F1-F12)`
+  }
+  if (checked.reason === 'reserved-system') return `"${path}" uses a reserved system shortcut`
+  return `"${path}" must be "esc", "double-esc", "off", or a valid shortcut`
+}
+
 /** 校验用户自定义快捷键覆写表：仅接受已知动作 ID 及合法、非系统保留的快捷键字符串。 */
 const isShortcutOverrides: Check = (value, path) => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -558,13 +576,31 @@ function readShortcutOverrides(raw: unknown, problems: string[]): CustomShortcut
 /** The sites the "Always open" choice remembers, each a host mapped to where it opens. */
 /** Apps the user always allows, each once, with an identity the host would make. */
 const MAX_ALLOWED_APPS = 500
-const isComputerApps: Check = (value, path) => {
+const isAllowedComputerApps: Check = (value, path) => {
+  if (!Array.isArray(value) || value.length > MAX_ALLOWED_APPS) {
+    return `"${path}" must list at most ${MAX_ALLOWED_APPS} apps`
+  }
+  const keys = new Set<string>()
+  for (const app of value) {
+    if (!isComputerApp(app) || !hasOnlyComputerAppKeys(app as unknown as Record<string, unknown>)) {
+      return `"${path}" must list apps as { id, name }, each app once`
+    }
+    const key = computerAppGrantKey(app)
+    if (!key || keys.has(key)) {
+      return `"${path}" must list apps as { id, name }, each app once`
+    }
+    keys.add(key)
+  }
+  return null
+}
+
+const isBlockedComputerApps: Check = (value, path) => {
   if (!Array.isArray(value) || value.length > MAX_ALLOWED_APPS) {
     return `"${path}" must list at most ${MAX_ALLOWED_APPS} apps`
   }
   const ids = new Set<string>()
   for (const app of value) {
-    if (!isComputerApp(app) || Object.keys(app).length !== 2) {
+    if (!isComputerApp(app) || !hasOnlyComputerAppKeys(app as unknown as Record<string, unknown>)) {
       return `"${path}" must list apps as { id, name }, each id once`
     }
     const key = normalizeComputerAppId(app.id)
@@ -583,10 +619,10 @@ function readComputerApps(value: unknown): ComputerApp[] {
   const seen = new Set<string>()
   for (const entry of value) {
     if (!isComputerApp(entry)) continue
-    const id = normalizeComputerAppId(entry.id)
-    if (!id || seen.has(id)) continue
-    seen.add(id)
-    out.push({ id, name: entry.name.trim() || id })
+    const normalized = normalizeComputerApp(entry)
+    if (!normalized.id || seen.has(normalized.id)) continue
+    seen.add(normalized.id)
+    out.push({ id: normalized.id, name: normalized.name })
     if (out.length >= MAX_ALLOWED_APPS) break
   }
   return out
@@ -622,68 +658,6 @@ const isUserFonts: Check = (value, path) => {
   }
   return null
 }
-
-const SOUND_PRESET_LIST = NOTIFICATION_SOUND_PRESETS.map((preset) => JSON.stringify(preset)).join(
-  ', ',
-)
-
-const isNotificationSoundMap: Check = (value, path) => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return `"${path}" must be an object`
-  }
-  for (const [scenario, preset] of Object.entries(value)) {
-    if (!isNotificationSoundScenario(scenario)) {
-      return `"${path}" names an unknown scenario "${scenario}"`
-    }
-    if (!isNotificationSoundPreset(preset)) {
-      return `"${path}.${scenario}" must be one of ${SOUND_PRESET_LIST}`
-    }
-  }
-  return null
-}
-
-const PAGES_LIST = SIDEBAR_PAGES.map((page) => JSON.stringify(page)).join(', ')
-
-/** Pages of the sidebar, each at most once. */
-const isSidebarPages: Check = (value, path) =>
-  isSidebarPageList(value)
-    ? null
-    : `"${path}" must list pages of ${PAGES_LIST} or of plugins, each at most once`
-
-/** The sidebar's order: every page of Kettu's once, and plugins' anywhere between them. */
-const isOrder: Check = (value, path) =>
-  isSidebarOrder(value) ? null : `"${path}" must list each of ${PAGES_LIST} once`
-
-/** By entry of a plugin, whether the user has it shown. */
-const isPluginSlots: Check = (value, path) =>
-  isPluginSlotChoices(value)
-    ? null
-    : `"${path}" must say true or false for entries of plugins, by name`
-
-/** By kind of a plugin's notifications, how it shows. */
-const isPluginKinds: Check = (value, path) =>
-  isPluginNoticeChoices(value) ? null : `"${path}" must hold a sound and when for kinds, by name`
-
-/** Menu bar panel widgets: valid { kind, size } items, each kind at most once. */
-const isTrayWidgets: Check = (value, path) =>
-  isTrayWidgetList(value)
-    ? null
-    : `"${path}" must list valid tray widgets as { kind, size }, each kind at most once`
-
-const TOOLBAR_LIST = TOOLBAR_ITEMS.map((item) => JSON.stringify(item)).join(', ')
-const TOOLBAR_HIDEABLE_LIST = TOOLBAR_HIDEABLE_ITEMS.map((item) => JSON.stringify(item)).join(', ')
-
-const isToolbarItems: Check = (value, path) =>
-  isToolbarItemList(value)
-    ? null
-    : `"${path}" must list items of ${TOOLBAR_LIST} or of plugins, each at most once`
-
-const isToolbarHidden: Check = (value, path) =>
-  isToolbarHiddenList(value)
-    ? null
-    : `"${path}" must list items of ${TOOLBAR_HIDEABLE_LIST} or of plugins, each at most once`
-
-const TOOLBAR_APPEARANCE_KEYS = new Set(['toolbarLeft', 'toolbarRight', 'toolbarHidden'])
 
 const USAGE_INDICATORS_LIST = USAGE_INDICATORS.map((item) => JSON.stringify(item)).join(', ')
 
@@ -779,6 +753,7 @@ function readCustomLogPaths(value: unknown): Partial<Record<AgentId, string[]>> 
 // Stored values read leniently, so a file a later version wrote keeps what this one knows.
 const LENIENT_FIELDS: Partial<Record<FieldSection, Record<string, (value: unknown) => unknown>>> = {
   appearance: {
+    modelLine: readModelLine,
     sidebarStyle: readSidebarStyle,
     sidebarOrder: readSidebarOrder,
     sidebarHidden: readSidebarPages,
@@ -796,7 +771,7 @@ const LENIENT_FIELDS: Partial<Record<FieldSection, Record<string, (value: unknow
   },
 }
 
-const LENIENT_RECORD_KEYS = new Set(['pluginSlots', 'pluginKinds', 'customLogPaths'])
+const LENIENT_RECORD_KEYS = new Set(['modelLine', 'pluginSlots', 'pluginKinds', 'customLogPaths'])
 const LENIENT_STRING_KEYS = new Set(['sidebarStyle'])
 const APPEARANCE_NORMALIZERS: Record<string, (value: unknown) => unknown> = {
   codeSize: migrateCodeSize,
@@ -962,6 +937,12 @@ function isIdleArchiveChoice(value: unknown, path: string): string | null {
     : `"${path}" must be null or one of ${IDLE_ARCHIVE_DAYS.join(', ')}`
 }
 
+function isToolLoopAbortCapChoice(value: unknown, path: string): string | null {
+  return isToolLoopAbortCapOrNull(value)
+    ? null
+    : `"${path}" must be null or one of ${TOOL_LOOP_ABORT_CAPS.join(', ')}`
+}
+
 const SECTION_FIELDS = {
   general: {
     language: oneOf(...LANGUAGE_SETTINGS),
@@ -996,6 +977,7 @@ const SECTION_FIELDS = {
     archiveInactiveConfirmedDays: isIdleArchiveChoice,
     agentPasswords: isBoolean,
     strictPermissions: isBoolean,
+    toolLoopAbortCap: isToolLoopAbortCapChoice,
     documentProjectFiles: isBoolean,
     replyCards: oneOf(...REPLY_CARD_MODES),
     lightModel: isLightModel,
@@ -1026,6 +1008,7 @@ const SECTION_FIELDS = {
   browser: {
     defaultEngine: oneOf(...BROWSER_ENGINE_MODES),
     isolateTabs: isBoolean,
+    autoCloseTabs: isBoolean,
     autoTakeOverOnInteract: isBoolean,
     idleDetach: oneOf(...BROWSER_IDLE_DETACH_MODES),
     proxy: (value, path) => checkBrowserProxy(value, path),
@@ -1044,6 +1027,7 @@ const SECTION_FIELDS = {
     effortStyle: oneOf(...EFFORT_STYLES),
     effortGlow: isBoolean,
     effortTranslated: isBoolean,
+    modelLine: checkModelLine,
     uiSize: isUiSizeChoice,
     textSize: isTextSizeChoice,
     codeSize: isCodeSizeChoice,
@@ -1051,6 +1035,7 @@ const SECTION_FIELDS = {
     conversationWidth: oneOf(...CONVERSATION_WIDTHS),
     codeBlockWrap: isBoolean,
     codeBlockExpand: isBoolean,
+    newSessionGlow: isBoolean,
     reduceMotion: oneOf('system', 'always'),
     startFoxStyle: oneOf(...START_FOX_STYLES),
     startFoxEffect: oneOf(...START_FOX_EFFECTS),
@@ -1075,25 +1060,7 @@ const SECTION_FIELDS = {
     trayWidgets: isTrayWidgets,
     fonts: isUserFonts,
   },
-  notifications: {
-    permission: isBoolean,
-    turnEnded: isBoolean,
-    error: isBoolean,
-    routines: isBoolean,
-    subSessions: isBoolean,
-    botWork: isBoolean,
-    updates: isBoolean,
-    planLimits: isBoolean,
-    plugins: isBoolean,
-    pluginKinds: isPluginKinds,
-    sound: isBoolean,
-    soundTiming: oneOf(...NOTIFICATION_SOUND_TIMINGS),
-    sounds: isNotificationSoundMap,
-    toastDuration: oneOf(...IN_APP_TOAST_DURATIONS),
-    badge: isBoolean,
-    island: isBoolean,
-    islandStyle: oneOf(...ISLAND_STYLES),
-  },
+  notifications: NOTIFICATIONS_FIELDS,
   git: {
     backgroundFetch: isBoolean,
     worktreeRoot: isWorktreeRoot,
@@ -1119,13 +1086,7 @@ const SECTION_FIELDS = {
     turnDisplay: oneOf(...TURN_USAGE_DISPLAYS),
     indicators: isUsageIndicators,
   },
-  idleSessions: {
-    release: oneOf(...IDLE_RELEASE_MODES),
-    outOfView: oneOf(...OUT_OF_VIEW_MINUTES),
-    inView: oneOf(...IN_VIEW_MINUTES),
-    limit: oneOf(...IDLE_LIMITS),
-    compact: isBoolean,
-  },
+  idleSessions: IDLE_SESSIONS_FIELDS,
   workflow: {
     enabled: isBoolean,
     maxWorkingSteps: oneOf(...WORKING_STEP_LIMITS),
@@ -1160,8 +1121,8 @@ const SECTION_FIELDS = {
   computerUse: {
     enabled: isBoolean,
     allowRemoteAgentAutomation: isBoolean,
-    allowedApps: isComputerApps,
-    blockedApps: isComputerApps,
+    allowedApps: isAllowedComputerApps,
+    blockedApps: isBlockedComputerApps,
     pauseOnUse: isBoolean,
     stopShortcut: isStopShortcutValue,
   },
@@ -1177,6 +1138,7 @@ const SECTION_FIELDS = {
     toggleWindow: isOptionalGlobalShortcut,
     captureArea: isOptionalGlobalShortcut,
     captureAreaGlobal: isBoolean,
+    stopSession: isStopSessionSetting,
   },
   cloud: { enabled: isBoolean, marketplaceCatalog: isBoolean },
   onboarding: { done: isBoolean, step: oneOf(...ONBOARDING_STEPS) },
@@ -2625,6 +2587,9 @@ export function validateSettingsPatch(raw: unknown): SettingsPatch {
     } else if (section === 'startModes') {
       const problem = checkStartModes(value, 'startModes')
       if (problem) problems.push(problem)
+    } else if (section === 'atLimit') {
+      const problem = checkAtLimit(value, 'atLimit')
+      if (problem) problems.push(problem)
     } else if (section === 'remote') {
       checkRemote(value, problems)
     } else if (section === 'terminal') {
@@ -2856,6 +2821,9 @@ export function mergeSettings(
   if (patch.shortcuts?.captureArea !== undefined) {
     edit('shortcuts').captureArea = sanitizeToggleWindowShortcut(patch.shortcuts.captureArea)
   }
+  if (patch.shortcuts?.stopSession !== undefined) {
+    edit('shortcuts').stopSession = sanitizeStopSessionShortcut(patch.shortcuts.stopSession)
+  }
   if (patch.proxy) {
     next.proxy = normalizeProxy(patch.proxy)
     cloned.add('proxy')
@@ -2972,6 +2940,7 @@ export function mergeSettings(
       else startModes[id] = mode
     }
   }
+  if (patch.atLimit) applyAtLimitPatch(edit('atLimit'), patch.atLimit)
   if (patch.agents) {
     const agents = edit('agents')
     for (const harnessId of Object.keys(patch.agents) as HarnessId[]) {
@@ -3316,6 +3285,7 @@ export function withMovedAgent(
   next.agentOrder = next.agentOrder.filter((id) => id !== agentId)
   delete next.agentProxies[agentId]
   delete next.startModes[agentId]
+  removeAgentFromAtLimit(next.atLimit, agentId)
   if (next.general.defaultAgent === agentId) next.general.defaultAgent = null
   if (
     next.general.thinkingTranslationModel.mode === 'pinned' &&
@@ -3412,6 +3382,12 @@ export function parseSettingsFile(raw: unknown): LoadedSettings {
         const problem = isOptionalGlobalShortcut(value[key], `shortcuts.${key}`)
         if (problem) problems.push(problem)
         else target[key] = sanitizeToggleWindowShortcut(value[key])
+        continue
+      }
+      if (section === 'shortcuts' && key === 'stopSession') {
+        const problem = isStopSessionSetting(value[key], 'shortcuts.stopSession')
+        if (problem) problems.push(problem)
+        else target[key] = sanitizeStopSessionShortcut(value[key])
         continue
       }
       if (section === 'browser' && key === 'proxy') {
@@ -3584,6 +3560,7 @@ export function parseSettingsFile(raw: unknown): LoadedSettings {
     else settings.hostWorkspaces = sanitizeHostWorkspaces(raw.hostWorkspaces)
   }
   if (raw.startModes !== undefined) settings.startModes = readStartModes(raw.startModes, problems)
+  if (raw.atLimit !== undefined) settings.atLimit = readAtLimit(raw.atLimit, problems)
   if (raw.remote !== undefined) {
     if (!isRecord(raw.remote)) problems.push('"remote" must be an object')
     else settings.remote = readRemote(raw.remote, problems)
@@ -4109,6 +4086,7 @@ export function hostSettings(
     cli: resolveCliSettings(settings.cli ?? DEFAULT_CLI_SETTINGS),
     marketplace: structuredClone(settings.marketplace),
     startModes: { ...settings.startModes },
+    atLimit: structuredClone(settings.atLimit),
     idleSessions: { ...settings.idleSessions },
     workflow: structuredClone(settings.workflow),
     startedSessions: { ...settings.startedSessions },
@@ -4132,6 +4110,7 @@ export function hostSettings(
     subSessionNotifications: settings.notifications.subSessions,
     agentPasswords: settings.general.agentPasswords,
     strictPermissions: settings.general.strictPermissions,
+    toolLoopAbortCap: settings.general.toolLoopAbortCap,
     documentProjectFiles: settings.general.documentProjectFiles,
     replyCards: settings.general.replyCards,
     lightModel: structuredClone(settings.general.lightModel),
@@ -4157,16 +4136,16 @@ export function withAllowedComputerApp(current: SettingsFile, app: unknown): Set
   if (current.computerUse.blockedApps.some((blocked) => sameComputerAppId(blocked.id, app.id))) {
     return current
   }
+  const normalized = normalizeComputerApp(app)
   const allowed = current.computerUse.allowedApps
   if (
-    allowed.some((known) => sameComputerAppId(known.id, app.id)) ||
+    allowed.some((known) => sameComputerAppGrant(known, normalized)) ||
     allowed.length >= MAX_ALLOWED_APPS
   ) {
     return current
   }
   const next = structuredClone(current)
-  const id = normalizeComputerAppId(app.id)
-  next.computerUse.allowedApps.push({ id, name: app.name.trim() || id })
+  next.computerUse.allowedApps.push(normalized)
   return next
 }
 
@@ -4184,6 +4163,7 @@ const HOST_SECTIONS: ReadonlySet<SettingsSection> = new Set([
   'cli',
   'marketplace',
   'startModes',
+  'atLimit',
   'idleSessions',
   'workflow',
   'startedSessions',

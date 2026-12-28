@@ -3,6 +3,11 @@
 
 import { cutText, repairCutText } from './whole-text'
 
+export interface AttachmentBytes {
+  mimeType: string
+  bytes: ArrayBuffer
+}
+
 /** Attachments in one prompt. */
 export const ATTACHMENT_LIMIT = 20
 

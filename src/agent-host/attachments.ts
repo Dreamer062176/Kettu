@@ -19,7 +19,7 @@ import {
 } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { AttachmentBytes, PromptCapabilities } from '@shared/agent-host'
+import type { PromptCapabilities } from '@shared/agent-host'
 import {
   ATTACHMENT_BYTES,
   EMBED_BYTES,
@@ -29,6 +29,7 @@ import {
   PROMPT_BYTES,
   sentBytes,
   textThumb,
+  type AttachmentBytes,
   type AttachmentGrant,
 } from '@shared/attachments'
 import { isAnimatedGif } from '@shared/image-info'

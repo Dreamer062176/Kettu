@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AttachmentBytes } from '@shared/agent-host'
-import { lineCount } from '@shared/attachments'
+import { lineCount, type AttachmentBytes } from '@shared/attachments'
 import { Button } from '@renderer/components/ui/button'
 import {
   Dialog,
