@@ -1039,6 +1039,7 @@ export const BROWSER_TOOL_NAMES = [
   'browser_press_key',
   'browser_scroll',
   'browser_select_option',
+  'browser_batch',
   'browser_upload_file',
   'browser_take_screenshot',
   'browser_wait_for',
@@ -1049,6 +1050,61 @@ export const BROWSER_TOOL_NAMES = [
   'browser_tabs',
   'browser_resize',
 ] as const
+
+/** Actions supported inside a single `browser_batch` call. */
+export const BROWSER_BATCH_ACTIONS = [
+  'click',
+  'type',
+  'press_key',
+  'scroll',
+  'select_option',
+  'wait',
+] as const
+export type BrowserBatchAction = (typeof BROWSER_BATCH_ACTIONS)[number]
+
+/** Maximum number of steps allowed in one `browser_batch` call. */
+export const MAX_BATCH_STEPS = 20
+
+/** One validated step inside `browser_batch`. */
+export type BrowserBatchStep =
+  | {
+      action: 'click'
+      ref: string
+      element?: string
+      double?: boolean
+      button?: 'left' | 'right' | 'middle'
+    }
+  | {
+      action: 'type'
+      ref: string
+      text: string
+      element?: string
+      submit?: boolean
+      slowly?: boolean
+    }
+  | { action: 'press_key'; key: string }
+  | { action: 'scroll'; ref?: string; direction: 'up' | 'down' | 'left' | 'right'; amount?: number }
+  | { action: 'select_option'; ref: string; values: string[]; element?: string }
+  | { action: 'wait'; text?: string; text_gone?: string; time?: number }
+
+/** High-level browser delegation tool exposed to parent sessions when Browser Subagent is enabled. */
+export const BROWSER_SUBAGENT_TOOL_NAME = 'browser_run_task' as const
+
+/** Configuration for the dedicated Browser Subagent mode. */
+export interface BrowserSubagentSettings {
+  /** When true, parent sessions delegate browser tasks via `browser_run_task` to an isolated subagent. */
+  enabled: boolean
+  /** Optional harness/agent ID for the browser subagent; null inherits the parent session's agent. */
+  agentId: string | null
+  /** Optional fast model ID for the browser subagent; null uses the selected agent's default model. */
+  model: string | null
+}
+
+export const DEFAULT_BROWSER_SUBAGENT: BrowserSubagentSettings = {
+  enabled: false,
+  agentId: null,
+  model: null,
+}
 
 /** What `browser_tabs` does. */
 export const BROWSER_TAB_ACTIONS = ['list', 'new', 'select', 'close'] as const

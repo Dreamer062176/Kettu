@@ -14406,6 +14406,8 @@ export class SessionManager {
       provider?: SessionProviderView | null
       prompt?: UserContent[]
       preparedId?: string
+      /** Optional pre-allocated ID for a brand-new session (used when caller registers routing before attach). */
+      sessionId?: string
       /** The session whose agent started it through the session tools. */
       startedBy?: string
       /** What the mode of a session an agent starts is held to. */
@@ -14797,7 +14799,10 @@ export class SessionManager {
       params.options,
     )
     const record: SessionRecord = {
-      id: randomUUID(),
+      id:
+        params.sessionId && !this.records.has(params.sessionId) && !this.live.has(params.sessionId)
+          ? params.sessionId
+          : randomUUID(),
       agentId: params.agentId,
       acpSessionId: '',
       projectPath,
@@ -42458,6 +42463,7 @@ export class SessionManager {
         : {}),
       ...(params.role === undefined ? {} : { role: params.role }),
       ...(params.title === undefined ? {} : { title: params.title }),
+      ...(params.sessionId ? { sessionId: params.sessionId } : {}),
     })
     const live = this.live.get(callerId)
     if (live) {

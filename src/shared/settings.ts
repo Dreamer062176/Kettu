@@ -1,4 +1,9 @@
-import type { BrowserEngineMode, BrowserIdleDetachMode } from './browser'
+import {
+  DEFAULT_BROWSER_SUBAGENT,
+  type BrowserEngineMode,
+  type BrowserIdleDetachMode,
+  type BrowserSubagentSettings,
+} from './browser'
 import type { ComputerUseSettings } from './computer-use'
 import {
   DEFAULT_REMOTE_DESKTOP_SETTINGS,
@@ -391,6 +396,8 @@ export interface SettingsFile {
     idleDetach: BrowserIdleDetachMode // when to detach external CDP after a turn goes idle
     /** 内置浏览器独立代理配置（默认跟随全局代理，仅作用于内置浏览器会话分区）。 */
     proxy: BrowserProxySettings
+    /** Dedicated Browser Subagent configuration for isolated fast browser delegation. */
+    subagent: BrowserSubagentSettings
   }
   appearance: {
     theme: 'system' | 'light' | 'dark' // the color mode, which picks a theme's variant
@@ -1481,6 +1488,7 @@ export const DEFAULT_SETTINGS: SettingsFile = {
     autoTakeOverOnInteract: false,
     idleDetach: '60s',
     proxy: { ...DEFAULT_BROWSER_PROXY },
+    subagent: { ...DEFAULT_BROWSER_SUBAGENT },
   },
   appearance: {
     theme: 'system',
@@ -1860,6 +1868,8 @@ export interface HostSettings {
   terminalShellPath?: string | null
   defaultAgent: AgentId | null // the agent new sessions start with, which answers artifacts' questions
   computerUse: ComputerUseSettings
+  /** Dedicated Browser Subagent configuration synced from desktop settings. */
+  browserSubagent?: BrowserSubagentSettings
   // Kettu's download service may be asked, as for the harness compatibility manifest: off in
   // Local mode and with GitHub only as the download source.
   downloadService: boolean

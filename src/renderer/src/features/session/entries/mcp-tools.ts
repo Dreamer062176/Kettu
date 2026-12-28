@@ -72,6 +72,8 @@ const TARGETS = {
   browser_press_key: ['key'],
   browser_scroll: [],
   browser_select_option: ['element'],
+  browser_batch: [],
+  browser_run_task: ['task'],
   browser_upload_file: ['element', { list: 'paths', separator: ', ' }],
   browser_take_screenshot: [],
   browser_wait_for: ['text', 'text_gone'],

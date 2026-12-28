@@ -13,11 +13,13 @@ import type {
   BrowserUploadApprovalRequest,
 } from '@shared/browser'
 import {
+  BROWSER_BATCH_ACTIONS,
   BROWSER_TAB_ACTIONS,
   BROWSER_TOOL_NAMES,
   isBrowserForwardPort,
   isBrowserScreenshotMimeType,
   loopbackForward,
+  MAX_BATCH_STEPS,
   MAX_COMPANION_FORWARDS,
   MAX_PAGE_SIDE,
   MAX_SESSION_TABS,
@@ -111,6 +113,12 @@ const SINCE: Schema = {
   default: false,
   description: 'Only what this document has logged, not what earlier ones did.',
 }
+const SNAPSHOT_OPT: Schema = {
+  type: 'boolean',
+  default: true,
+  description:
+    'Whether to capture and return an accessibility snapshot after the action. Set false between chained actions to skip redundant snapshots.',
+}
 
 function object(properties: Record<string, Schema>, required: string[] = []): ObjectSchema {
   return { type: 'object', properties, required, additionalProperties: false }
@@ -190,6 +198,7 @@ export const BROWSER_AUTO_MODE_TOOLS: readonly BrowserToolName[] = [
   'browser_press_key',
   'browser_scroll',
   'browser_select_option',
+  'browser_batch',
   'browser_evaluate',
   'browser_ask_user',
   'browser_tabs',
@@ -449,10 +458,11 @@ export const BROWSER_TOOLS: Tool[] = [
         element: ELEMENT,
         double: { type: 'boolean', default: false, description: 'Clicks twice.' },
         button: { type: 'string', enum: ['left', 'right', 'middle'], default: 'left' },
+        snapshot: SNAPSHOT_OPT,
       },
       ['ref'],
     ),
-    outputSchema: output(PAGE),
+    outputSchema: output(PAGE, ['url', 'title']),
     annotations: { openWorldHint: false },
   },
   {
@@ -472,10 +482,11 @@ export const BROWSER_TOOLS: Tool[] = [
           default: false,
           description: 'Types each character as a key press.',
         },
+        snapshot: SNAPSHOT_OPT,
       },
       ['ref', 'text'],
     ),
-    outputSchema: output(PAGE),
+    outputSchema: output(PAGE, ['url', 'title']),
     annotations: { openWorldHint: false },
   },
   {
@@ -491,10 +502,11 @@ export const BROWSER_TOOLS: Tool[] = [
           maxLength: 60,
           description: 'A key name or a combination such as Control+A.',
         },
+        snapshot: SNAPSHOT_OPT,
       },
       ['key'],
     ),
-    outputSchema: output(PAGE),
+    outputSchema: output(PAGE, ['url', 'title']),
     annotations: { openWorldHint: false },
   },
   {
@@ -512,10 +524,11 @@ export const BROWSER_TOOLS: Tool[] = [
           default: 1,
           description: 'How many screens.',
         },
+        snapshot: SNAPSHOT_OPT,
       },
       ['direction'],
     ),
-    outputSchema: output(PAGE),
+    outputSchema: output(PAGE, ['url', 'title']),
     annotations: { openWorldHint: false },
   },
   {
@@ -535,10 +548,70 @@ export const BROWSER_TOOLS: Tool[] = [
           items: { type: 'string' },
           description: 'The values, labels or texts of the options to choose.',
         },
+        snapshot: SNAPSHOT_OPT,
       },
       ['ref', 'values'],
     ),
-    outputSchema: output(PAGE),
+    outputSchema: output(PAGE, ['url', 'title']),
+    annotations: { openWorldHint: false },
+  },
+  {
+    name: 'browser_batch',
+    title: 'Batch actions',
+    description:
+      'Runs up to 20 sequential browser actions (click, type, press_key, scroll, select_option, ' +
+      'wait) in one round-trip, skipping intermediate waits and snapshots and capturing a single ' +
+      'snapshot at the end. Prefer this over separate calls when filling forms or chaining ' +
+      'interactions on the same page. Stops early if a step fails or triggers a page navigation.',
+    inputSchema: object(
+      {
+        steps: {
+          type: 'array',
+          minItems: 1,
+          maxItems: MAX_BATCH_STEPS,
+          items: object(
+            {
+              action: { type: 'string', enum: [...BROWSER_BATCH_ACTIONS] },
+              ref: REF,
+              element: ELEMENT,
+              text: { type: 'string', maxLength: MAX_TEXT_CHARS },
+              submit: { type: 'boolean', default: false },
+              slowly: { type: 'boolean', default: false },
+              double: { type: 'boolean', default: false },
+              button: { type: 'string', enum: ['left', 'right', 'middle'], default: 'left' },
+              key: { type: 'string', maxLength: 60 },
+              direction: { type: 'string', enum: ['up', 'down', 'left', 'right'] },
+              amount: { type: 'number', exclusiveMinimum: 0, maximum: 50 },
+              values: {
+                type: 'array',
+                minItems: 1,
+                maxItems: MAX_VALUES,
+                items: { type: 'string' },
+              },
+              text_gone: { type: 'string', maxLength: MAX_TEXT_CHARS },
+              time: { type: 'number', minimum: 0, maximum: MAX_WAIT_SECONDS },
+            },
+            ['action'],
+          ),
+          description: 'Ordered actions to execute on the current page.',
+        },
+        snapshot: SNAPSHOT_OPT,
+      },
+      ['steps'],
+    ),
+    outputSchema: output(
+      {
+        completed: { type: 'integer', description: 'Number of steps that succeeded.' },
+        total: { type: 'integer', description: 'Total steps requested.' },
+        stoppedAt: {
+          type: 'integer',
+          description: '0-based index of the step where execution stopped early.',
+        },
+        stopReason: { type: 'string', description: 'Reason execution stopped early.' },
+        ...PAGE,
+      },
+      ['completed', 'total', 'url', 'title'],
+    ),
     annotations: { openWorldHint: false },
   },
   {
@@ -848,11 +921,12 @@ function checked(name: BrowserToolName, value: unknown): BrowserCall {
     browser_navigate_back: [],
     browser_reload: [],
     browser_snapshot: [],
-    browser_click: ['ref', 'element', 'double', 'button'],
-    browser_type: ['ref', 'element', 'text', 'submit', 'slowly'],
-    browser_press_key: ['key'],
-    browser_scroll: ['ref', 'direction', 'amount'],
-    browser_select_option: ['ref', 'element', 'values'],
+    browser_click: ['ref', 'element', 'double', 'button', 'snapshot'],
+    browser_type: ['ref', 'element', 'text', 'submit', 'slowly', 'snapshot'],
+    browser_press_key: ['key', 'snapshot'],
+    browser_scroll: ['ref', 'direction', 'amount', 'snapshot'],
+    browser_select_option: ['ref', 'element', 'values', 'snapshot'],
+    browser_batch: ['steps', 'snapshot'],
     browser_upload_file: ['ref', 'selector', 'element', 'paths'],
     browser_take_screenshot: ['ref', 'full_page'],
     browser_wait_for: ['text', 'text_gone', 'time'],
@@ -937,6 +1011,8 @@ function checked(name: BrowserToolName, value: unknown): BrowserCall {
         }
         args.button = o.button
       }
+      const snapshot = flag('snapshot')
+      if (snapshot !== undefined) args.snapshot = snapshot
       break
     }
     case 'browser_type': {
@@ -948,12 +1024,16 @@ function checked(name: BrowserToolName, value: unknown): BrowserCall {
       if (submit !== undefined) args.submit = submit
       const slowly = flag('slowly')
       if (slowly !== undefined) args.slowly = slowly
+      const snapshot = flag('snapshot')
+      if (snapshot !== undefined) args.snapshot = snapshot
       break
     }
     case 'browser_press_key': {
       const key = text('key', true, 60)!
       if (key.trim() === '') throw invalid('key must not be empty.')
       args.key = key
+      const snapshot = flag('snapshot')
+      if (snapshot !== undefined) args.snapshot = snapshot
       break
     }
     case 'browser_scroll': {
@@ -972,6 +1052,8 @@ function checked(name: BrowserToolName, value: unknown): BrowserCall {
         }
         args.amount = o.amount
       }
+      const snapshot = flag('snapshot')
+      if (snapshot !== undefined) args.snapshot = snapshot
       break
     }
     case 'browser_select_option': {
@@ -985,6 +1067,48 @@ function checked(name: BrowserToolName, value: unknown): BrowserCall {
         throw invalid('values must be text.')
       }
       args.values = o.values
+      const snapshot = flag('snapshot')
+      if (snapshot !== undefined) args.snapshot = snapshot
+      break
+    }
+    case 'browser_batch': {
+      if (!Array.isArray(o.steps) || o.steps.length === 0 || o.steps.length > MAX_BATCH_STEPS) {
+        throw invalid(`steps must list 1 to ${MAX_BATCH_STEPS} actions.`)
+      }
+      const actionMap: Record<string, BrowserToolName> = {
+        click: 'browser_click',
+        type: 'browser_type',
+        press_key: 'browser_press_key',
+        scroll: 'browser_scroll',
+        select_option: 'browser_select_option',
+        wait: 'browser_wait_for',
+      }
+      const steps: Args[] = []
+      for (let i = 0; i < o.steps.length; i++) {
+        const raw = o.steps[i]
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw invalid(`steps[${i}] must be an object.`)
+        }
+        const { action, ...rest } = raw as Args
+        const mapped =
+          typeof action === 'string' && Object.hasOwn(actionMap, action)
+            ? actionMap[action]
+            : undefined
+        if (!mapped) {
+          throw invalid(`steps[${i}].action must be one of ${BROWSER_BATCH_ACTIONS.join(', ')}.`)
+        }
+        // Strict-schema models often fill unused union fields with null; strip null/undefined
+        // before per-action validation so unrelated fields do not fail as unknown arguments.
+        const cleaned: Args = {}
+        for (const [key, val] of Object.entries(rest)) {
+          if (val !== null && val !== undefined) cleaned[key] = val
+        }
+        const validated = checked(mapped, cleaned)
+        steps.push({ action, ...validated.args })
+      }
+      args.steps = steps
+      const snapshot = flag('snapshot')
+      if (snapshot !== undefined) args.snapshot = snapshot
       break
     }
     case 'browser_upload_file': {
@@ -1115,6 +1239,17 @@ export function timeoutFor(tool: BrowserToolName, args: Args): number {
   // 在最短 MCP 传输超时（30 s）内留出安全余量：主进程于 CONTROL_WAIT_MS 返回分段等待，此处多留 WAIT_EXTRA_MS 兜底。
   if (tool === 'browser_ask_user') return CONTROL_WAIT_MS + WAIT_EXTRA_MS
   // Selecting a released tab loads its page again; selecting Chrome direct may wait on initial connect.
+  if (tool === 'browser_batch') {
+    const steps = Array.isArray(args.steps) ? (args.steps as Args[]) : []
+    let extraWaitMs = 0
+    for (const step of steps) {
+      if (step && typeof step === 'object' && step.action === 'wait') {
+        const seconds = typeof step.time === 'number' ? step.time : MAX_WAIT_SECONDS
+        extraWaitMs += Math.round(seconds * 1000)
+      }
+    }
+    return Math.min(120_000 + WAIT_EXTRA_MS, NAVIGATION_TIMEOUT_MS + extraWaitMs)
+  }
   if (
     tool === 'browser_select_target' ||
     tool === 'browser_navigate' ||

@@ -1,6 +1,4 @@
-// Every row of the Settings page as data: where it is, the catalog keys of its words, how its value
-// reads and changes, and what agents may do with it. The page draws its rows' words from here, and
-// Kettu's settings tools read the same entries, so a row added to the page is one agents see.
+// Every row of the Settings page as data: catalog keys, read/write logic, and agent access.
 
 import { defaultAgentChoice, defaultAgentPatch } from './agent-availability'
 import { isFullAccessMode, isUnrestrictedSandboxMode, takesOptionalPermissionModes } from './agents'
@@ -28,6 +26,7 @@ import type { PluginSetting } from './plugin-settings'
 import { pluginSettingEntries } from './settings-catalog-plugins'
 import { remoteDesktopEntries } from './settings-catalog-remote-desktop'
 import { replyCardEntries } from './settings-catalog-reply-cards'
+import { browserSubagentEntries } from './settings-catalog-browser-subagent'
 import {
   hasCredentials,
   normalizeBrowserProxyCatalogValue,
@@ -2214,6 +2213,7 @@ const ENTRIES = {
   },
 
   // ---- Browser
+  ...browserSubagentEntries,
   'browser.default-engine': {
     section: 'browser',
     row: 'default-engine',

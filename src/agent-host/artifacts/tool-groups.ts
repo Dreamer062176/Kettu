@@ -27,6 +27,7 @@ import { SSH_TOOLS } from '../ssh/tools'
 import { TERMINAL_TOOLS } from '../terminals/tools'
 import { WORKFLOW_TOOLS } from '../workflow/tools'
 import { BROWSER_TOOLS } from './browser-tools'
+import { BROWSER_SUBAGENT_TOOLS } from './browser-subagent-tool'
 import { DATA_TOOLS } from './runtime/data-tools'
 import { TOOLS } from './tools'
 
@@ -44,6 +45,7 @@ const GROUPS: readonly (readonly [readonly Pick<Tool, 'name'>[], McpToolGroup])[
   [INBOX_TOOLS, 'sessions'],
   [FILE_ACCESS_TOOLS, 'sessions'],
   [BROWSER_TOOLS, 'browser'],
+  [BROWSER_SUBAGENT_TOOLS, 'browser'],
   [COMPUTER_TOOLS, 'computer'],
   [DEVICE_TOOLS, 'devices'],
   [TERMINAL_TOOLS, 'terminal'],

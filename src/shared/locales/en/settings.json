@@ -1365,12 +1365,32 @@
     },
     "groups": {
       "engine": "Browser engine",
+      "subagent": "Browser subagent",
       "externalSafety": "External browser safety & control",
       "network": "Network",
       "signIns": "Sign-ins",
       "links": "Links from agents",
       "siteData": "Site data",
       "allowedSites": "Always-allowed sites"
+    },
+    "subagent": {
+      "enabled": {
+        "name": "Use dedicated browser subagent",
+        "description": "Isolates browser automation in a fast sub-session; parent sessions only see browser_run_task and keep their context clean.",
+        "keywords": "browser subagent fast model isolate delegate batch automation antigravity"
+      },
+      "agent": {
+        "name": "Browser subagent harness",
+        "description": "Which coding agent harness runs delegated browser tasks.",
+        "keywords": "browser subagent harness agent",
+        "inherit": "Same as current session"
+      },
+      "model": {
+        "name": "Browser subagent model",
+        "description": "Optional fast model ID (e.g. Flash, Haiku, Mini). Leave empty to use the harness default.",
+        "keywords": "browser subagent model flash haiku fast",
+        "placeholder": "Harness default"
+      }
     },
     "proxy": {
       "name": "Browser proxy",

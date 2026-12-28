@@ -13,6 +13,11 @@ import {
   BrowserIdleDetach,
   BrowserIsolateTabs,
 } from './browser-engine-rows'
+import {
+  BrowserSubagentAgent,
+  BrowserSubagentEnabled,
+  BrowserSubagentModel,
+} from './browser-subagent-rows'
 import { BrowserProxyRow } from './browser-proxy-row'
 import { useSettingsStore } from '@renderer/stores/settings'
 import { useBrowserExtensionUpdatesStore } from '@renderer/stores/browser-extension-updates'
@@ -52,6 +57,7 @@ export function useBrowserSection(): SectionDef {
   })
   const links = group('links-from-agents', t('browser.groups.links'))
   const engineGroup = group('engine', t('browser.groups.engine'))
+  const subagentGroup = group('subagent', t('browser.groups.subagent'))
   const externalSafetyGroup = group('external-safety', t('browser.groups.externalSafety'))
   const networkGroup = group('network', t('browser.groups.network'))
   const engineRows: RowDef[] = isWeb
@@ -91,6 +97,27 @@ export function useBrowserSection(): SectionDef {
               },
             ] satisfies RowDef[])
           : []),
+        {
+          id: 'subagent-enabled',
+          setting: 'browser.subagent-enabled',
+          description: t('browser.subagent.enabled.description'),
+          group: subagentGroup,
+          render: () => <BrowserSubagentEnabled label={t('browser.subagent.enabled.name')} />,
+        },
+        {
+          id: 'subagent-agent',
+          setting: 'browser.subagent-agent',
+          description: t('browser.subagent.agent.description'),
+          group: subagentGroup,
+          render: () => <BrowserSubagentAgent label={t('browser.subagent.agent.name')} />,
+        },
+        {
+          id: 'subagent-model',
+          setting: 'browser.subagent-model',
+          description: t('browser.subagent.model.description'),
+          group: subagentGroup,
+          render: () => <BrowserSubagentModel label={t('browser.subagent.model.name')} />,
+        },
         {
           id: 'proxy',
           setting: 'browser.proxy',

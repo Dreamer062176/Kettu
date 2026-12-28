@@ -21,6 +21,16 @@ import {
 import { originOf } from './origins'
 import { isNeverOpened } from './policy'
 import { asCdpTarget, type CdpTarget, type CdpTargetLike } from './transport'
+import {
+  isBackgroundNetworkRequest,
+  LIGHT_SETTLE_MS,
+  settleModeFor,
+  shouldCaptureSnapshot,
+  type SettleMode,
+} from './cdp-settle'
+import { runBrowserBatch } from './cdp-batch'
+import { parseKeyWith, type KeyStroke } from './cdp-keys'
+export type { KeyStroke }
 
 /** The outline an agent reads, before its "... N more lines" marker. */
 export const MAX_SNAPSHOT_LINES = 2_000
@@ -165,6 +175,18 @@ export function callTimeoutFor(
 ): number | null {
   if (tool === 'browser_ask_user') return null
   if (tool === 'browser_take_screenshot') return SCREENSHOT_CALL_TIMEOUT_MS
+  if (tool === 'browser_batch') {
+    const steps = Array.isArray(args.steps) ? (args.steps as Record<string, unknown>[]) : []
+    let extraWaitMs = 0
+    for (const step of steps) {
+      if (step && typeof step === 'object' && step.action === 'wait') {
+        const raw = step.time === undefined ? 30 : Number(step.time)
+        const sec = Number.isFinite(raw) && raw >= 0 && raw <= 30 ? raw : 30
+        extraWaitMs += Math.round(sec * 1000)
+      }
+    }
+    return Math.min(120_000, NAVIGATION_CALL_TIMEOUT_MS + extraWaitMs)
+  }
   if (
     tool === 'browser_navigate' ||
     tool === 'browser_navigate_back' ||
@@ -637,118 +659,8 @@ export function hasSettled(
   return state.idleSince !== null && now - state.idleSince >= quietMs
 }
 
-export interface KeyStroke {
-  key: string
-  code: string
-  windowsVirtualKeyCode: number
-  text?: string
-  modifiers: number
-}
-
-const MODIFIERS: Record<string, number> = {
-  alt: 1,
-  option: 1,
-  control: 2,
-  ctrl: 2,
-  meta: 4,
-  cmd: 4,
-  command: 4,
-  super: 4,
-  shift: 8,
-}
-
-const NAMED: Record<string, { code: string; vk: number; text?: string }> = {
-  enter: { code: 'Enter', vk: 13, text: '\r' },
-  return: { code: 'Enter', vk: 13, text: '\r' },
-  tab: { code: 'Tab', vk: 9, text: '\t' },
-  escape: { code: 'Escape', vk: 27 },
-  esc: { code: 'Escape', vk: 27 },
-  backspace: { code: 'Backspace', vk: 8 },
-  delete: { code: 'Delete', vk: 46 },
-  arrowup: { code: 'ArrowUp', vk: 38 },
-  arrowdown: { code: 'ArrowDown', vk: 40 },
-  arrowleft: { code: 'ArrowLeft', vk: 37 },
-  arrowright: { code: 'ArrowRight', vk: 39 },
-  up: { code: 'ArrowUp', vk: 38 },
-  down: { code: 'ArrowDown', vk: 40 },
-  left: { code: 'ArrowLeft', vk: 37 },
-  right: { code: 'ArrowRight', vk: 39 },
-  home: { code: 'Home', vk: 36 },
-  end: { code: 'End', vk: 35 },
-  pageup: { code: 'PageUp', vk: 33 },
-  pagedown: { code: 'PageDown', vk: 34 },
-  space: { code: 'Space', vk: 32, text: ' ' },
-}
-
-const PUNCTUATION: Record<string, string> = {
-  '`': 'Backquote',
-  '-': 'Minus',
-  '=': 'Equal',
-  '[': 'BracketLeft',
-  ']': 'BracketRight',
-  '\\': 'Backslash',
-  ';': 'Semicolon',
-  "'": 'Quote',
-  ',': 'Comma',
-  '.': 'Period',
-  '/': 'Slash',
-}
-
-/**
- * A key name or a combination such as `Control+A`, `Shift+Enter` or `Meta+ArrowLeft`, as Chromium's
- * input event takes it. A key that is not one of these is refused, so a typo cannot type text.
- */
 export function parseKey(input: string): KeyStroke {
-  const parts = input.split('+')
-  const last = parts.pop() ?? ''
-  let modifiers = 0
-  for (const raw of parts) {
-    const modifier = MODIFIERS[raw.trim().toLowerCase()]
-    if (modifier === undefined) throw new ToolFailure('invalid', `Unknown modifier "${raw}".`)
-    modifiers |= modifier
-  }
-  const key = last.trim()
-  if (key === '') throw new ToolFailure('invalid', 'The key is empty.')
-  const named = NAMED[key.toLowerCase()]
-  if (named) {
-    return {
-      key: named.code === 'Space' ? ' ' : named.code,
-      code: named.code,
-      windowsVirtualKeyCode: named.vk,
-      // A control key sends no text; Enter and Tab do, so the page acts on them.
-      ...(named.text !== undefined && (modifiers & 2) === 0 ? { text: named.text } : {}),
-      modifiers,
-    }
-  }
-  if (/^f([1-9]|1[0-2])$/i.test(key)) {
-    const n = Number(key.slice(1))
-    return { key: `F${n}`, code: `F${n}`, windowsVirtualKeyCode: 111 + n, modifiers }
-  }
-  if ([...key].length === 1) {
-    const char = key
-    const upper = char.toUpperCase()
-    const code = /[a-z]/i.test(char)
-      ? `Key${upper}`
-      : /[0-9]/.test(char)
-        ? `Digit${char}`
-        : PUNCTUATION[char]
-    if (!code) throw new ToolFailure('invalid', `Unknown key "${input}".`)
-    const shift = (modifiers & 8) !== 0
-    const typed = shift && /[a-z]/i.test(char) ? upper : char
-    const vk = /[a-z]/i.test(char)
-      ? upper.charCodeAt(0)
-      : /[0-9]/.test(char)
-        ? char.charCodeAt(0)
-        : 0
-    return {
-      key: typed,
-      code,
-      windowsVirtualKeyCode: vk,
-      ...((modifiers & (2 | 4)) === 0 ? { text: typed } : {}),
-      modifiers,
-    }
-  }
-  throw new ToolFailure('invalid', `Unknown key "${input}". Use a key name or a combination.`)
+  return parseKeyWith(input, (message) => new ToolFailure('invalid', message))
 }
 
 /**
@@ -1160,6 +1072,8 @@ export class BrowserCdp {
         return this.scroll(sessionId, args)
       case 'browser_select_option':
         return this.select(sessionId, args)
+      case 'browser_batch':
+        return this.runBatch(sessionId, args)
       case 'browser_upload_file':
         return this.uploadFile(sessionId, args)
       case 'browser_take_screenshot':
@@ -1372,7 +1286,8 @@ export class BrowserCdp {
           params.redirectResponse && typeof params.redirectResponse === 'object'
             ? (params.redirectResponse as Record<string, unknown>)
             : null
-        page.inFlight.add(id)
+        const resourceType = String(params.type ?? '')
+        if (!isBackgroundNetworkRequest(resourceType)) page.inFlight.add(id)
         const existing = this.lastRequest(page, id)
         if (existing) {
           if (!redirect) break
@@ -1415,6 +1330,10 @@ export class BrowserCdp {
         const id = String(params.requestId ?? '')
         const response = (params.response ?? {}) as Record<string, unknown>
         const entry = this.lastRequest(page, id)
+        const mimeType = typeof response.mimeType === 'string' ? response.mimeType : undefined
+        if (isBackgroundNetworkRequest(String(params.type ?? entry?.type ?? ''), mimeType)) {
+          page.inFlight.delete(id)
+        }
         if (entry) {
           entry.status = Number(response.status ?? 0) || null
           if (!entry.type) entry.type = String(params.type ?? '')
@@ -1581,7 +1500,20 @@ export class BrowserCdp {
     }
   }
 
-  private async settle(sessionId: string, page: PageState, stop?: () => boolean): Promise<void> {
+  private async settle(
+    sessionId: string,
+    page: PageState,
+    stop?: () => boolean,
+    mode: SettleMode = 'full',
+  ): Promise<void> {
+    if (mode === 'none') return
+    if (mode === 'light') {
+      await this.gate(sessionId)
+      if (!page.loading) {
+        await sleep(LIGHT_SETTLE_MS)
+        return
+      }
+    }
     const ctx = this.context.getStore()
     let elapsed = 0
     let lastTick = Date.now()
@@ -1610,12 +1542,16 @@ export class BrowserCdp {
     sessionId: string,
     page: PageState,
   ): Promise<{ outline: string; refs: Map<string, number>; nav: number }> {
-    // Each frame has a tree of its own; the same-origin ones sit under their iframe's node.
+    const ids = await this.frameIds(sessionId)
+    const trees = await Promise.all(
+      ids.map((frameId) =>
+        this.send<{ nodes: AXNode[] }>(sessionId, 'Accessibility.getFullAXTree', {
+          frameId,
+        }).catch(() => null),
+      ),
+    )
     const nodes: AXNode[] = []
-    for (const frameId of await this.frameIds(sessionId)) {
-      const tree = await this.send<{ nodes: AXNode[] }>(sessionId, 'Accessibility.getFullAXTree', {
-        frameId,
-      }).catch(() => null)
+    for (const tree of trees) {
       if (!tree) continue
       if (nodes.length === 0) nodes.push(...tree.nodes)
       else nodes.push(...tree.nodes.filter((node) => node.role?.value !== 'RootWebArea'))
@@ -1649,31 +1585,65 @@ export class BrowserCdp {
   }
 
   /** The snapshot every acting tool answers with, after the page settles. */
+  private runBatch(sessionId: string, args: Record<string, unknown>): Promise<BrowserCallResult> {
+    return runBrowserBatch(
+      {
+        navOf: (id) => this.pageOf(id).nav,
+        isLoading: (id) => this.pageOf(id).loading,
+        checkOriginBefore: (id, tool) => this.checkTabOrigin(id, tool, 'before'),
+        runStep: (id, stepTool, stepArgs) => this.dispatch(id, stepTool, stepArgs),
+        finishBatch: async (id, summary, extra, opts) => {
+          const res = await this.afterAction(id, this.pageOf(id), summary, null, opts)
+          return { ...res, value: { ...extra, ...res.value } }
+        },
+      },
+      sessionId,
+      args,
+    )
+  }
+
+  private finishAction(
+    sessionId: string,
+    page: PageState,
+    tool: BrowserToolName,
+    args: Record<string, unknown>,
+    text: string,
+  ): Promise<BrowserCallResult> {
+    return this.afterAction(sessionId, page, text, null, {
+      settleMode: settleModeFor(tool, args),
+      includeSnapshot: shouldCaptureSnapshot(args),
+    })
+  }
+
   private async afterAction(
     sessionId: string,
     page: PageState,
     text: string,
     approvedOrigin?: string | null,
+    options?: { settleMode?: SettleMode; includeSnapshot?: boolean },
   ): Promise<BrowserCallResult> {
-    // A popup the action opened becomes the agent's tab, and the result is that tab's. Its first
-    // request shows on the opener too and never ends there, so the opener is not waited for.
     const ctx = this.context.getStore()
     const tool = ctx && ctx.sessionId === sessionId ? ctx.tool : 'browser_snapshot'
+    const settleMode = options?.settleMode ?? 'full'
+    const includeSnapshot = options?.includeSnapshot ?? true
     const held = ctx && ctx.sessionId === sessionId ? ctx.tabId : null
     const moved = (): string | null => {
       const now = this.deps.tab(sessionId)
       return held !== null && now !== null && now !== held ? now : null
     }
-    await this.settle(sessionId, page, () => moved() !== null)
+    await this.settle(sessionId, page, () => moved() !== null, settleMode)
     const now = moved()
     const switched = now !== null
     if (switched && ctx && ctx.sessionId === sessionId) ctx.tabId = now
     const current = this.pageOf(sessionId)
-    if (switched) await this.settle(sessionId, current)
+    if (switched) await this.settle(sessionId, current, undefined, settleMode)
     await this.checkTabOrigin(sessionId, tool, 'after', approvedOrigin)
     const contents = this.contentsOf(sessionId)
-    const { outline } = await this.capture(sessionId, current)
-    await this.checkTabOrigin(sessionId, tool, 'after')
+    let outline: string | undefined
+    if (includeSnapshot) {
+      outline = (await this.capture(sessionId, current)).outline
+      await this.checkTabOrigin(sessionId, tool, 'after')
+    }
     const url = contents.getURL()
     const title = contents.getTitle()
     const dialogs = page.dialogs.splice(0)
@@ -1681,7 +1651,6 @@ export class BrowserCdp {
       current === page
         ? page.notices.splice(0)
         : [...page.notices.splice(0), ...current.notices.splice(0)]
-    // A popup that closed itself is gone; its opener is the agent's tab again.
     const opened = !switched
       ? []
       : held !== null && this.pages.has(held)
@@ -1689,7 +1658,7 @@ export class BrowserCdp {
         : ['The page closed itself, and the tab that opened it is your current tab again.']
     return {
       text: [text, ...dialogs, ...notices, ...opened].join(' '),
-      value: { url, title, snapshot: outline },
+      value: { url, title, ...(outline !== undefined ? { snapshot: outline } : {}) },
     }
   }
 
@@ -1975,9 +1944,11 @@ export class BrowserCdp {
         clickCount: count,
       })
     }
-    return this.afterAction(
+    return this.finishAction(
       sessionId,
       page,
+      'browser_click',
+      args,
       `Clicked ${describe(args, 'the element')}${double ? ' twice' : ''}.`,
     )
   }
@@ -2045,9 +2016,11 @@ export class BrowserCdp {
       await this.send(sessionId, 'Input.insertText', { text })
     }
     if (args.submit === true) await this.pressKey(sessionId, 'Enter')
-    return this.afterAction(
+    return this.finishAction(
       sessionId,
       page,
+      'browser_type',
+      args,
       `Typed ${JSON.stringify(text.length > 60 ? `${text.slice(0, 60)}…` : text)} into ${describe(args, 'the element')}${args.submit === true ? ' and pressed Enter' : ''}.`,
     )
   }
@@ -2060,7 +2033,7 @@ export class BrowserCdp {
     const key = String(args.key ?? '')
     this.deps.acted?.(sessionId, null, false)
     await this.pressKey(sessionId, key)
-    return this.afterAction(sessionId, page, `Pressed ${key}.`)
+    return this.finishAction(sessionId, page, 'browser_press_key', args, `Pressed ${key}.`)
   }
 
   private async pressKey(sessionId: string, input: string): Promise<void> {
@@ -2144,7 +2117,13 @@ export class BrowserCdp {
       deltaX,
       deltaY,
     })
-    return this.afterAction(sessionId, page, `Scrolled ${direction} ${amount} screen(s).`)
+    return this.finishAction(
+      sessionId,
+      page,
+      'browser_scroll',
+      args,
+      `Scrolled ${direction} ${amount} screen(s).`,
+    )
   }
 
   private async viewport(
@@ -2225,9 +2204,11 @@ export class BrowserCdp {
         `${describe(args, 'The element')} could not take those values: ${refusal}.`,
       )
     }
-    return this.afterAction(
+    return this.finishAction(
       sessionId,
       page,
+      'browser_select_option',
+      args,
       `Selected ${values.map((value) => JSON.stringify(value)).join(', ')} in ${describe(args, 'the element')}.`,
     )
   }
@@ -2679,8 +2660,11 @@ export class BrowserCdp {
     }
     await this.checkTabOrigin(sessionId, 'browser_wait_for', 'after')
     const contents = this.contentsOf(sessionId)
-    const { outline } = await this.capture(sessionId, page)
-    await this.checkTabOrigin(sessionId, 'browser_wait_for', 'after')
+    let outline: string | undefined
+    if (shouldCaptureSnapshot(args)) {
+      outline = (await this.capture(sessionId, page)).outline
+      await this.checkTabOrigin(sessionId, 'browser_wait_for', 'after')
+    }
     return {
       text:
         text !== undefined
@@ -2688,7 +2672,11 @@ export class BrowserCdp {
           : gone !== undefined
             ? `"${gone}" left the page.`
             : `Waited ${seconds ?? 0} s.`,
-      value: { url: contents.getURL(), title: contents.getTitle(), snapshot: outline },
+      value: {
+        url: contents.getURL(),
+        title: contents.getTitle(),
+        ...(outline !== undefined ? { snapshot: outline } : {}),
+      },
     }
   }
 

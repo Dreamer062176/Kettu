@@ -197,6 +197,8 @@
     "browser_press_key": "Press key on page",
     "browser_scroll": "Scroll page",
     "browser_select_option": "Choose option on page",
+    "browser_batch": "Run batched page actions",
+    "browser_run_task": "Run browser subagent task",
     "browser_upload_file": "Upload file on page",
     "browser_take_screenshot": "Browser screenshot",
     "browser_wait_for": "Wait for page",

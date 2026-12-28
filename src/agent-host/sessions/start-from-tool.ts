@@ -22,6 +22,8 @@ export interface StartFromToolParams {
   baseBranch?: string
   /** Start an independent top-level session with no parent/startedBy or report chain. */
   detach?: boolean
+  /** Optional pre-allocated session ID so callers can register routing before attach. */
+  sessionId?: string
   /** 外部 MCP 发起时的来源展示名（写入会话 `from.title`）。 */
   externalTitle?: string
 }

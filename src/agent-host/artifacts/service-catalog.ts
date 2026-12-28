@@ -65,6 +65,8 @@ import {
   BROWSER_READ_TOOLS,
   BROWSER_TOOLS,
 } from './browser-tools'
+import { BROWSER_SUBAGENT_TOOLS } from './browser-subagent-tool'
+import { BROWSER_SUBAGENT_TOOL_NAME } from '@shared/browser'
 import { DATA_READ_TOOLS, DATA_TOOLS } from './runtime/data-tools'
 import { buildServiceEntry } from './session-bridge'
 import { ARTIFACT_AUTO_MODE_TOOLS, ARTIFACT_READ_TOOLS, TOOLS } from './tools'
@@ -77,6 +79,7 @@ export const SERVICE_TOOLS: Tool[] = [
   ...PLAN_TOOLS,
   ...REPORT_TOOLS,
   ...BROWSER_TOOLS,
+  ...BROWSER_SUBAGENT_TOOLS,
   ...DEVICE_TOOLS,
   ...TERMINAL_TOOLS,
 ]
@@ -270,6 +273,7 @@ export function serviceEntry(
   const autoModeAllow = [
     ...ARTIFACT_AUTO_MODE_TOOLS,
     ...BROWSER_AUTO_MODE_TOOLS,
+    BROWSER_SUBAGENT_TOOL_NAME,
     ...DEVICE_AUTO_MODE_TOOLS,
     ...TERMINAL_AUTO_MODE_TOOLS,
     ...COMPUTER_AUTO_MODE_TOOLS,

@@ -155,6 +155,7 @@ import type { FromPort } from '@shared/port-rpc'
 import type { PortDevice } from '@shared/remote/device'
 import type { MemoryProvidersConfig } from '@shared/plugin-memory'
 import { DEFAULT_SETTINGS, piPermissionModesEnabled, type HostSettings } from '@shared/settings'
+import { createBrowserAccess, createBrowserSubagent } from './host/browser-subagent-wiring'
 import {
   runOf,
   serverFor,
@@ -785,6 +786,7 @@ export class AgentHost {
   /** Every project's artifacts, kept in the thread database and the data folder. */
   readonly artifacts: ArtifactStore
   /** The `kettu` MCP server, through which the sessions' agents reach the artifacts. */
+  private readonly browserSubagent: ReturnType<typeof createBrowserSubagent>
   readonly artifactService: ArtifactService
   /** Kettu's memory of the user and of each project, which every session is handed. */
   readonly memory: MemoryService
@@ -2729,6 +2731,13 @@ export class AgentHost {
       },
       log,
     })
+    this.browserSubagent = createBrowserSubagent(
+      () => this.sessions,
+      () => this.dispatcher,
+      () => this.settings.browserSubagent,
+      this.cliSessionListeners,
+      log,
+    )
     this.artifactService = new ArtifactService({
       platform,
       replyCards: () => this.replyCards.told(this.settings.replyCards),
@@ -2873,49 +2882,14 @@ export class AgentHost {
       },
       wrote: (sessionId, write) => this.sessions.artifactWritten(sessionId, write),
       browserCall: (request, caller) => this.browserCall(request, caller),
-      browserAccess: {
-        fullAccess: (sessionId) =>
-          isExternalStarter(sessionId)
-            ? false
-            : this.sessions.surfaceAccessOf(sessionId).fullAccess ||
-              this.sessions.relaxedSurfaceAccess(sessionId),
-        uploadDirect: (sessionId) =>
-          !isExternalStarter(sessionId) && this.sessions.gatePasses(sessionId, 'browser.upload'),
-        ask: (sessionId, tab) =>
-          this.sessions.surfaceAccessAsked(
-            sessionId,
-            { surface: 'browser', id: tab.id, name: tab.title },
-            { readOnly: false },
-            SURFACE_ACCESS_WAIT_MS,
-          ),
-        askTarget: (sessionId, target) =>
-          this.sessions.surfaceAccessAsked(
-            sessionId,
-            { surface: 'browser', id: target.id, name: target.name },
-            { readOnly: false, browserTarget: true },
-            SURFACE_ACCESS_WAIT_MS,
-          ),
-        askUpload: (sessionId, upload) =>
-          this.sessions.surfaceAccessAsked(
-            sessionId,
-            { surface: 'browser', id: upload.id, name: upload.site },
-            {
-              readOnly: false,
-              browserUpload: {
-                url: upload.url,
-                files: upload.files.map((file) => ({
-                  path: file.path,
-                  name: file.name,
-                  size: file.size,
-                })),
-              },
-            },
-            SURFACE_ACCESS_WAIT_MS,
-          ),
-        used: (sessionId, title) => this.sessions.surfaceUsed(sessionId, 'browser', title),
-        shared: (sessionId, tabId) => sharedWith(this.sharedTabs, tabId, sessionId),
-      },
-      browserSession: (sessionId) => this.sessions.browserSession(sessionId),
+      browserAccess: createBrowserAccess(
+        () => this.sessions,
+        (sessionId, tabId) => sharedWith(this.sharedTabs, tabId, sessionId),
+        SURFACE_ACCESS_WAIT_MS,
+      ),
+      browserSession: (id) =>
+        this.browserSubagent.manager.parentOf(id) ?? this.sessions.browserSession(id),
+      browserSubagent: this.browserSubagent.toolDeps,
       devices: {
         call: (call) => this.deviceCall(call),
         agentName: (sessionId) =>
@@ -6061,12 +6035,16 @@ export class AgentHost {
       next.usage.disabledLogAgents ?? [],
       next.usage.customLogPaths ?? {},
     )
+    const cuChanged = previous.computerUse.enabled !== next.computerUse.enabled
+    const bsaChanged =
+      (previous.browserSubagent?.enabled === true) !== (next.browserSubagent?.enabled === true)
+    if (cuChanged || bsaChanged) void this.artifactService.notifyBuiltinConfigChanged()
+    if (bsaChanged && next.browserSubagent?.enabled !== true) {
+      void this.browserSubagent.manager.disposeAll()
+    }
     if (JSON.stringify(previous.computerUse) !== JSON.stringify(next.computerUse)) {
       this.computer?.settingsChanged()
-      if (previous.computerUse.enabled !== next.computerUse.enabled) {
-        void this.artifactService.notifyBuiltinConfigChanged()
-        void this.ownSkillsChanged()
-      }
+      if (cuChanged) void this.ownSkillsChanged()
     }
     if (
       shouldExcludeArchivedBotWorkFromSearch(previous.bots) !==
@@ -10587,6 +10565,7 @@ export class AgentHost {
       this.fileAccessTools.shutdown()
       this.idleArchiver.stop()
       this.attachments.sent.stop()
+      const browserSubagentStopped = this.browserSubagent.dispose()
       // Stores every thread as it stands; from here on what the agents send changes none.
       this.sessions.shutdown()
       this.sshTools.disconnectAll()
@@ -10625,6 +10604,7 @@ export class AgentHost {
           ],
           ['stopping auto-fix', () => this.autofix.dispose()],
           ['waiting for new sessions', () => this.sessions.startsSettled()],
+          ['stopping browser subagents', () => browserSubagentStopped],
           ['stopping the artifact service', () => this.artifactService.stop()],
           ['saving artifacts', () => this.artifacts.flush()],
         ],

@@ -156,6 +156,7 @@ import {
   normalizeBrowserProxy,
   normalizeProxy,
 } from './settings-proxy-schema'
+import { checkBrowserSubagent } from './settings-browser-subagent-schema'
 import {
   isComputerApp,
   isStopShortcut,
@@ -1028,6 +1029,7 @@ const SECTION_FIELDS = {
     autoTakeOverOnInteract: isBoolean,
     idleDetach: oneOf(...BROWSER_IDLE_DETACH_MODES),
     proxy: (value, path) => checkBrowserProxy(value, path),
+    subagent: checkBrowserSubagent,
   },
   appearance: {
     theme: oneOf('system', 'light', 'dark'),
@@ -4141,6 +4143,7 @@ export function hostSettings(
     terminalShellPath: settings.terminal.shellPath ?? null,
     defaultAgent: startingAgent(settings.general),
     computerUse: structuredClone(settings.computerUse),
+    browserSubagent: { ...settings.browser.subagent },
     downloadService: !pending && settings.cloud.enabled && settings.updates.source === 'auto',
     marketplaceCatalog: !pending && marketplaceCatalogEnabled(settings.cloud),
     autoUpdateSafeExtensions: settings.updates.autoUpdateSafeExtensions !== false,
@@ -4188,6 +4191,7 @@ const HOST_SECTIONS: ReadonlySet<SettingsSection> = new Set([
   'notifications',
   'usage',
   'computerUse',
+  'browser',
   'terminal',
   'cloud',
   'updates',

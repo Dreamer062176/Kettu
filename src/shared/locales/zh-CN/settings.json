@@ -1362,12 +1362,32 @@
     },
     "groups": {
       "engine": "浏览器引擎",
+      "subagent": "浏览器子代理",
       "externalSafety": "外部浏览器安全与控制",
       "network": "网络",
       "signIns": "登录状态",
       "links": "智能体给出的链接",
       "siteData": "站点数据",
       "allowedSites": "始终允许的站点"
+    },
+    "subagent": {
+      "enabled": {
+        "name": "启用独立浏览器子代理",
+        "description": "在隔离上下文的轻量会话中执行多步网页操作；主会话仅暴露 browser_run_task，避免原始快照污染主上下文。",
+        "keywords": "浏览器 子代理 加速 轻量模型 隔离 批量 自动化 subagent"
+      },
+      "agent": {
+        "name": "浏览器子代理 Harness",
+        "description": "执行委派浏览器任务所使用的智能体程序。",
+        "keywords": "浏览器 子代理 harness 智能体",
+        "inherit": "跟随当前会话"
+      },
+      "model": {
+        "name": "浏览器子代理模型",
+        "description": "可选的轻量高速模型 ID（如 Flash、Haiku、Mini）；留空则使用该 Harness 默认模型。",
+        "keywords": "浏览器 子代理 模型 flash haiku 快速",
+        "placeholder": "跟随 Harness 默认"
+      }
     },
     "proxy": {
       "name": "内置浏览器代理",

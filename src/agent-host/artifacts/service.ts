@@ -109,7 +109,17 @@ import {
   sessionToolsForRole,
 } from '../session-tools/schema'
 import type { SessionToolsDeps, ToolSessionOrigin } from '../session-tools/types'
-import { BrowserTools, isBrowserToolName, type BrowserAccessDeps } from './browser-tools'
+import {
+  BROWSER_TOOLS,
+  BrowserTools,
+  isBrowserToolName,
+  type BrowserAccessDeps,
+} from './browser-tools'
+import {
+  BrowserSubagentTools,
+  isBrowserSubagentToolName,
+  type BrowserSubagentToolDeps,
+} from './browser-subagent-tool'
 import { isPlanToolName, PlanTools, PLAN_PROMPT, PLAN_TOOL, type PlanToolsDeps } from '../plan-tool'
 import {
   isSuggestToolName,
@@ -236,6 +246,8 @@ export interface ArtifactServiceDeps extends ArtifactToolsDeps {
   browserAccess?: BrowserAccessDeps
   /** The session whose browser a call drives: a subagent's use the session it runs under. */
   browserSession?(sessionId: string): string | null
+  /** Dedicated Browser Subagent delegation runtime when enabled in settings. */
+  browserSubagent?: BrowserSubagentToolDeps
   /** The project whose always-allowed sites the page reads. */
   sessionProject?(sessionId: string): string | null
   /** The folder the session works in, its worktree's or its project's, for the files it names. */
@@ -520,6 +532,7 @@ export class ArtifactService {
   private readonly suggestTools: SuggestTools | null
   private readonly memoryTools: MemoryTools | null
   private readonly browserTools: BrowserTools
+  private readonly browserSubagentTools: BrowserSubagentTools | null
   private readonly deviceTools: DeviceTools | null
   private readonly terminalTools: TerminalTools | null
   private readonly dataTools: DataTools | null
@@ -607,6 +620,9 @@ export class ArtifactService {
       isolated: (sessionId) => this.sessionRoleOf(sessionId).origin === 'bot_work',
       ...(deps.browserAccess ? { access: deps.browserAccess } : {}),
     })
+    this.browserSubagentTools = deps.browserSubagent
+      ? new BrowserSubagentTools(deps.browserSubagent)
+      : null
     const devices = deps.devices
     this.deviceTools = devices
       ? new DeviceTools({
@@ -1416,6 +1432,9 @@ export class ArtifactService {
     includeGuide = true,
   ): Tool[] {
     const sessionId = this.listedFor(grant, callerSessionId)
+    if (sessionId !== null && this.deps.browserSubagent?.isSubagent(sessionId)) {
+      return [...BROWSER_TOOLS]
+    }
     const folderSessions =
       callerSessionId === undefined && grant && 'sessions' in grant ? grant.sessions : null
     const role = this.sessionRoleOf(sessionId)
@@ -1431,9 +1450,13 @@ export class ArtifactService {
     const base = this.terminalTools?.listed(this.serviceTools) ?? this.serviceTools
     const devicesOn = this.devicesOn
     const computerOn = this.computerOn
+    const browserSubagentOn =
+      this.deps.browserSubagent?.enabled() === true && role.origin !== 'bot_work'
     const filteredBase = base.flatMap((tool) => {
       if (!devicesOn && isDeviceToolName(tool.name)) return []
       if (!computerOn && isComputerToolName(tool.name)) return []
+      if (browserSubagentOn && isBrowserToolName(tool.name)) return []
+      if (!browserSubagentOn && isBrowserSubagentToolName(tool.name)) return []
       if (!isSessionToolName(tool.name)) return [tool]
       const own = roleSessionTools.get(tool.name)
       return own ? [own] : []
@@ -1721,6 +1744,9 @@ export class ArtifactService {
     geminiSchema = false,
     bridge?: string | null,
   ): McpServer[] {
+    if (this.deps.browserSubagent?.isSubagent(sessionId)) {
+      return this.servers(sessionId, folder, listing, suggests, plan, skills, geminiSchema, bridge)
+    }
     const url = this.url
     if (!url) return []
     const grant = this.folderGrant(process, folder, sessionId, true)
@@ -3153,6 +3179,17 @@ export class ArtifactService {
     // A plugin that was turned off since the agent listed its tools answers that it is off.
     if (this.deps.plugins && isPluginToolName(name)) {
       return this.deps.plugins.call(name, input, caller.sessionId)
+    }
+    if (isBrowserSubagentToolName(name)) {
+      if (!this.browserSubagentTools) {
+        throw new McpError(ErrorCode.InternalError, `${name} is not available on this host`)
+      }
+      try {
+        return await this.browserSubagentTools.call(caller, name, input, signal)
+      } catch (error) {
+        this.deps.log('error', `${name} failed: ${(error as Error).message}`)
+        throw new McpError(ErrorCode.InternalError, `${name} failed: ${(error as Error).message}`)
+      }
     }
     if (isBrowserToolName(name)) {
       try {

@@ -185,4 +185,45 @@ describe('BrowserTools browser_take_screenshot MIME type emission', () => {
     expect(relaxedRes.isError).toBe(true)
     expect(askUploadRelaxed).toHaveBeenCalledTimes(1)
   })
+
+  it('strips null optional fields in browser_batch steps from strict-schema models', async () => {
+    const forwarded: unknown[] = []
+    const tools = new BrowserTools({
+      call: async (req) => {
+        forwarded.push(req.args)
+        return {
+          result: {
+            text: 'Completed 2/2 batched browser actions.',
+            value: { completed: 2, total: 2, url: 'http://localhost:3000', title: 'App' },
+          },
+        }
+      },
+      pageOf: (sessionId) => sessionId,
+      projectOf: () => '/repo',
+    })
+
+    const res = await tools.call(CALLER, 'browser_batch', {
+      steps: [
+        { action: 'click', ref: 'e1', text: null, key: null, direction: null },
+        { action: 'type', ref: 'e2', text: 'hello', key: null, button: null },
+      ],
+    })
+    expect(res.isError).toBeUndefined()
+    expect(forwarded).toEqual([
+      {
+        steps: [
+          { action: 'click', ref: 'e1' },
+          { action: 'type', ref: 'e2', text: 'hello' },
+        ],
+      },
+    ])
+
+    const protoRes = await tools.call(CALLER, 'browser_batch', {
+      steps: [{ action: 'toString' }],
+    })
+    expect(protoRes.isError).toBe(true)
+    expect((protoRes.content[0] as { text: string }).text).toContain(
+      'steps[0].action must be one of',
+    )
+  })
 })

@@ -201,6 +201,8 @@ describe('the servers a session attaches with', () => {
       'browser_reload',
       'browser_click',
       'browser_type',
+      'browser_batch',
+      'browser_run_task',
       'browser_press_key',
       'browser_scroll',
       'browser_select_option',
@@ -4384,5 +4386,76 @@ describe('内置 MCP 与内置 Skills 彻底关闭后的上下文裁剪 (#6109)'
     expect(service.hasSessionConnected('s-1')).toBeNull()
     service.servers('s-1', '/repo')
     expect(service.hasSessionConnected('s-1')).toBe(false)
+  })
+
+  it('isolates browser tools between parent sessions and browser subagents (including folderServers)', async () => {
+    let subagentEnabled = true
+    const process = { on: () => {}, off: () => {} } as unknown as AgentProcess
+    const service = new ArtifactService({
+      log: () => {},
+      plan: {},
+      sessions: {
+        info: (id: string) =>
+          id === 'bot-1'
+            ? ({ id, origin: 'bot_work' } as never)
+            : ({ id, origin: 'user' } as never),
+      },
+      browserSubagent: {
+        enabled: () => subagentEnabled,
+        isSubagent: (id: string) => id === 'sub-1',
+        run: async () => ({
+          status: 'completed',
+          summary: 'ok',
+          durationMs: 10,
+          childSessionId: 'sub-1',
+          agentId: 'opencode',
+          model: null,
+          reusedSession: false,
+        }),
+      },
+    } as unknown as ArtifactServiceDeps)
+    services.push(service)
+    await service.start()
+
+    const listFrom = async (server: ReturnType<ArtifactService['servers']>[number] | undefined) => {
+      if (!server || server.type !== 'http') throw new Error('expected http server')
+      const headers = {
+        ...Object.fromEntries(server.headers.map((h) => [h.name, h.value])),
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      }
+      const res = (await (
+        await fetch(server.url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+        })
+      ).json()) as { result: { tools: Tool[] } }
+      return res.result.tools.map((tool) => tool.name)
+    }
+
+    // Parent user session sees only browser_run_task, not raw browser_* tools.
+    const parentNames = await listFrom(service.servers('user-1', '/repo')[0])
+    expect(parentNames).toContain('browser_run_task')
+    expect(parentNames).not.toContain('browser_click')
+    expect(parentNames).not.toContain('browser_batch')
+
+    // Browser subagent gets an isolated SessionGrant even via folderServers (OpenCode) and sees only BROWSER_TOOLS.
+    const subNames = await listFrom(service.folderServers(process, '/repo', 'sub-1')[0])
+    expect(subNames).toContain('browser_click')
+    expect(subNames).toContain('browser_batch')
+    expect(subNames).not.toContain('browser_run_task')
+
+    // Isolated bot_work session keeps direct BROWSER_TOOLS.
+    const botNames = await listFrom(service.servers('bot-1', '/repo')[0])
+    expect(botNames).toContain('browser_click')
+    expect(botNames).not.toContain('browser_run_task')
+
+    // Turning off Browser Subagent restores direct BROWSER_TOOLS on parent sessions.
+    subagentEnabled = false
+    const parentDirect = await listFrom(service.servers('user-2', '/repo')[0])
+    expect(parentDirect).toContain('browser_click')
+    expect(parentDirect).toContain('browser_batch')
+    expect(parentDirect).not.toContain('browser_run_task')
   })
 })
